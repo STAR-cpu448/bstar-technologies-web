@@ -91,8 +91,8 @@ function initializeFestiveSnow() {
       context.beginPath();
       context.arc(flake.x, flake.y, flake.radius, 0, Math.PI * 2);
       context.fillStyle = flake.gold
-        ? (isDark ? 'rgba(242, 207, 142, .58)' : 'rgba(177, 139, 67, .28)')
-        : (isDark ? 'rgba(255, 255, 255, .52)' : 'rgba(255, 255, 255, .78)');
+        ? (isDark ? 'rgba(255, 215, 0, .58)' : 'rgba(217, 119, 6, .42)')
+        : (isDark ? 'rgba(255, 255, 255, .52)' : 'rgba(55, 65, 81, .24)');
       context.fill();
     });
 

@@ -1884,7 +1884,7 @@
       const isDark = document.documentElement.dataset.theme === 'dark';
       toggle.setAttribute('title', isDark ? 'Switch to light theme' : 'Switch to dark theme');
       toggle.setAttribute('aria-checked', String(isDark));
-      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isDark ? '#0B101B' : '#F6F4EF');
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isDark ? '#050505' : '#FFFFFF');
     };
 
     updateToggle();

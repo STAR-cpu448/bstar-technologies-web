@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#F6F4EF">
-  <meta name="description" content="Shop carefully selected technology and explore practical digital tools, including the DIRA AI Image Generator.">
-  <title>DIRA PULSE TECHNOLOGIES — Tech, made simple.</title>
+  <meta name="theme-color" content="#050505">
+  <meta name="description" content="Explore practical digital tools, creative and 3D services, and transparent Kenyan online support from DIRA PULSE TECHNOLOGIES.">
+  <title>DIRA PULSE TECHNOLOGIES — Digital services for Kenya</title>
   <script>
     (() => {
-      let theme = 'light';
+      let theme = 'dark';
       try {
         const savedTheme = localStorage.getItem('dira-theme');
         if (savedTheme === 'dark' || savedTheme === 'light') theme = savedTheme;
@@ -17,23 +17,23 @@
       }
       document.documentElement.dataset.theme = theme;
       const themeColor = document.querySelector('meta[name="theme-color"]');
-      if (themeColor) themeColor.content = theme === 'dark' ? '#0B101B' : '#F6F4EF';
+      if (themeColor) themeColor.content = theme === 'dark' ? '#050505' : '#FFFFFF';
     })();
   </script>
   <script src="/security-diagnostics.js?v=2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=6.1">
-  <link rel="stylesheet" href="voice-assistant.css?v=19">
+  <link rel="stylesheet" href="styles.css?v=7.3">
+  <link rel="stylesheet" href="voice-assistant.css?v=22">
   <style>
     @keyframes dira-navigation-highlight {
-      0% { outline-color: rgba(0, 198, 255, 0.95); outline-offset: 0; box-shadow: 0 0 0 0 rgba(0, 198, 255, 0.48); }
-      45% { outline-color: rgba(255, 215, 0, 0.9); outline-offset: 5px; box-shadow: 0 0 0 8px rgba(255, 87, 34, 0.16); }
+      0% { outline-color: rgba(57, 255, 20, 0.95); outline-offset: 0; box-shadow: 0 0 0 0 rgba(57, 255, 20, 0.48); }
+      45% { outline-color: rgba(255, 215, 0, 0.9); outline-offset: 5px; box-shadow: 0 0 0 8px rgba(255, 215, 0, 0.16); }
       100% { outline-color: transparent; outline-offset: 2px; box-shadow: 0 0 0 0 transparent; }
     }
     .dira-navigation-highlight {
-      outline: 2px solid rgba(0, 198, 255, 0.95);
+      outline: 2px solid rgba(57, 255, 20, 0.95);
       outline-offset: 2px;
       animation: dira-navigation-highlight 1.5s ease-out both;
     }
@@ -45,8 +45,9 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
   <script src="supabase-config.js?v=3" defer></script>
-  <script src="app.js?v=10" defer></script>
-  <script src="tools.js?v=21" defer></script>
+  <script src="app.js?v=11" defer></script>
+  <script src="tools.js?v=22" defer></script>
+  <script src="service-platform.js?v=1" defer></script>
   <script src="voice-assistant.js?v=25" defer></script>
 </head>
 <body>
@@ -74,18 +75,19 @@
         <a class="brand" href="#top" aria-label="DIRA PULSE TECHNOLOGIES home">
           <span class="brand-mark" aria-hidden="true">D
             <svg class="festive-hat" viewBox="0 0 24 20" aria-hidden="true">
-              <path d="M3 15.5C5.4 8.6 10.1 3.8 17.4 2.2c-.4 4.7 1.1 8.2 4.4 10.5-5.8 1.2-12.1 2.1-18.8 2.8Z" fill="#B63D38"/>
-              <path d="m3 15.5 18.8-2.8 1.2 3.4c-6.4 1.8-13.2 2.8-19.6 2.9l-.4-3.5Z" fill="#FFF8EA"/>
-              <circle cx="18" cy="2.8" r="2" fill="#FFF8EA"/>
+              <path d="M3 15.5C5.4 8.6 10.1 3.8 17.4 2.2c-.4 4.7 1.1 8.2 4.4 10.5-5.8 1.2-12.1 2.1-18.8 2.8Z" fill="#39FF14"/>
+              <path d="m3 15.5 18.8-2.8 1.2 3.4c-6.4 1.8-13.2 2.8-19.6 2.9l-.4-3.5Z" fill="#FFFFFF"/>
+              <circle cx="18" cy="2.8" r="2" fill="#FFFFFF"/>
             </svg>
           </span>
           <span class="brand-name">DIRA PULSE <span>TECHNOLOGIES</span></span>
         </a>
         <div class="nav-links">
+          <a href="#services">Services</a>
+          <a href="#free-tools">Free tools</a>
+          <a class="nav-tools-link" href="#tools">Digital Tools</a>
           <a href="#shop">Shop</a>
-          <a class="nav-tools-link" href="#tools">Digital Tools <span aria-hidden="true">↗️</span></a>
-          <a href="#dynamic-qr">Dynamic QR</a>
-          <a href="#why-dira-pulse">Why DIRA PULSE</a>
+          <a href="#faq">FAQs</a>
         </div>
         <div class="nav-actions">
           <button class="icon-button theme-toggle" id="theme-toggle" type="button" role="switch" aria-label="Dark theme" title="Switch to dark theme" aria-checked="false">
@@ -106,10 +108,10 @@
       </nav>
     </header>
 
-    <div class="ticker" aria-label="Thoughtful tech. Trusted quality. Everything you need to work, create and play. All in one place.">
+    <div class="ticker" aria-label="Digital and creative services for customers across Kenya. Clear prices. Practical tools.">
       <div class="ticker-track" aria-hidden="true">
-        <span class="ticker-content">Thoughtful tech. Trusted quality. Everything you need to work, create and play. All in one place. • </span>
-        <span class="ticker-content">Thoughtful tech. Trusted quality. Everything you need to work, create and play. All in one place. • </span>
+        <span class="ticker-content">Digital and creative services for customers across Kenya. Clear prices. Practical tools. • </span>
+        <span class="ticker-content">Digital and creative services for customers across Kenya. Clear prices. Practical tools. • </span>
       </div>
     </div>
 
@@ -126,15 +128,15 @@
     <main id="top" data-section="home">
       <section class="hero" aria-labelledby="hero-title">
         <div class="hero-copy">
-          <div class="eyebrow"><span class="status-dot"></span> THE FUTURE, WITHIN REACH</div>
-          <h1 id="hero-title">Find your next<br><span>great connection.</span></h1>
-          <p>Thoughtful tech. Trusted quality. Everything you need to work, create and play — all in one place.</p>
+          <div class="eyebrow"><span class="status-dot"></span> DIGITAL SERVICES, MADE CLEAR</div>
+          <h1 id="hero-title">Make your next move<br><span class="hero-highlight" id="hero-highlight">with everyday services.</span></h1>
+          <p>From practical paperwork and business payments to creative, 3D and web projects — explore clear pricing, useful tools and online support across Kenya.</p>
           <div class="hero-actions">
-            <a class="button button-primary" href="#shop">Explore the collection <span aria-hidden="true">↗️</span></a>
-            <a class="button button-hero-secondary" href="#tools">Explore Digital Tools <span aria-hidden="true">↗️</span></a>
-            <a class="button button-hero-studio" href="/modeler.html">3D Studio <span aria-hidden="true">✦</span></a>
+            <a class="button button-primary" href="#services">Browse services <span aria-hidden="true">↗</span></a>
+            <a class="button button-hero-secondary" href="https://wa.me/254742562742?text=Hi%20DIRA%20PULSE%2C%20I%27d%20like%20help%20choosing%20a%20service." target="_blank" rel="noopener noreferrer">Chat on WhatsApp <span aria-hidden="true">↗</span></a>
+            <a class="button button-hero-studio" href="/modeler.html">Open 3D Studio <span aria-hidden="true">✦</span></a>
           </div>
-          <div class="hero-proof"><span class="proof-stars" aria-label="5 out of 5 stars">★★★★★</span><span>Technology that works for you</span></div>
+          <div class="hero-proof"><span class="proof-stars" aria-hidden="true">✦</span><span>Clear next steps. No made-up reviews.</span></div>
         </div>
         <div class="hero-art" aria-hidden="true">
           <div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div>
@@ -150,10 +152,152 @@
         <div class="hero-index"><span>01</span><span class="index-line"></span><span>03</span></div>
       </section>
 
-      <section class="trust-strip" aria-label="Store benefits">
-        <div><span class="trust-icon">✳</span><span>Quality you can trust</span></div>
-        <div><span class="trust-icon">↗️</span><span>Fair, clear pricing</span></div>
-        <div><span class="trust-icon">⌁</span><span>Here when you need us</span></div>
+      <section class="trust-strip" aria-label="Service commitments">
+        <div><span class="trust-icon">KES</span><span>Prices shown before you start</span></div>
+        <div><span class="trust-icon">⌁</span><span>Online service across Kenya</span></div>
+        <div><span class="trust-icon">◎</span><span>Only share details needed for your request</span></div>
+        <div><span class="trust-icon">!</span><span>Independent provider — not a government agency</span></div>
+      </section>
+
+      <section class="services-section section-wrap" id="services" aria-labelledby="services-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">ONE PLACE TO GET STARTED</p>
+            <h2 id="services-title">Services for work, life<br>and <span class="heading-period">what’s next.</span></h2>
+          </div>
+          <p class="services-intro">Find a tool, check the price, or ask us about a custom project. Prices shown are in Kenyan shillings; custom work is quoted before you commit.</p>
+        </div>
+        <div class="services-controls">
+          <label class="search-box services-search">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>
+            <input id="service-search" type="search" placeholder="Search services" aria-label="Search services">
+          </label>
+          <div class="services-filter-list" role="group" aria-label="Filter services">
+            <button type="button" class="service-filter is-active" data-service-filter="all" aria-pressed="true">All</button>
+            <button type="button" class="service-filter" data-service-filter="everyday" aria-pressed="false">Everyday &amp; Govt</button>
+            <button type="button" class="service-filter" data-service-filter="business" aria-pressed="false">Business &amp; Payments</button>
+            <button type="button" class="service-filter" data-service-filter="design" aria-pressed="false">Design &amp; 3D</button>
+            <button type="button" class="service-filter" data-service-filter="web" aria-pressed="false">Web &amp; AI</button>
+            <button type="button" class="service-filter" data-service-filter="free" aria-pressed="false">Free Tools</button>
+          </div>
+        </div>
+        <p class="service-results" id="service-results" role="status" aria-live="polite"></p>
+        <div class="service-grid" id="service-grid">
+          <article class="service-card" data-service-card data-service-category="everyday" data-service-search="passport photo id photo everyday government">
+            <span class="service-card-kicker">EVERYDAY &amp; GOVT</span>
+            <h3>Passport Photo Maker</h3>
+            <p>Prepare a passport-style photo in your browser. Check the destination’s current photo requirements before submitting.</p>
+            <p class="service-price">KES 10 <span>one-time tool access</span></p>
+            <div class="service-card-actions"><button type="button" class="service-open-button" data-platform-tool="passport-photo">Open tool</button><a class="service-inquiry" data-service-inquiry href="https://wa.me/254742562742" target="_blank" rel="noopener noreferrer">Ask on WhatsApp</a></div>
+          </article>
+          <article class="service-card" data-service-card data-service-category="everyday" data-service-search="pdf compress documents files everyday government">
+            <span class="service-card-kicker">EVERYDAY &amp; GOVT</span>
+            <h3>PDF &amp; Document Tools</h3>
+            <p>Compress, merge and prepare common documents with browser-based utilities.</p>
+            <p class="service-price">From KES 10 <span>per tool</span></p>
+            <div class="service-card-actions"><button type="button" class="service-open-button" data-platform-tool="compress-pdf">Open PDF tools</button><a class="service-inquiry" data-service-inquiry href="https://wa.me/254742562742" target="_blank" rel="noopener noreferrer">Ask on WhatsApp</a></div>
+          </article>
+          <article class="service-card" data-service-card data-service-category="everyday" data-service-search="letter cv checklist forms everyday government">
+            <span class="service-card-kicker">EVERYDAY &amp; GOVT</span>
+            <h3>Print-ready Letters</h3>
+            <p>Compose and print a professional A4 letter with a clear, browser-based template.</p>
+            <p class="service-price">From KES 10 <span>per tool</span></p>
+            <div class="service-card-actions"><button type="button" class="service-open-button" data-platform-tool="letter-maker">Open letter maker</button><a class="service-inquiry" data-service-inquiry href="https://wa.me/254742562742" target="_blank" rel="noopener noreferrer">Ask on WhatsApp</a></div>
+          </article>
+          <article class="service-card" data-service-card data-service-category="business" data-service-search="invoice receipt business payments">
+            <span class="service-card-kicker">BUSINESS &amp; PAYMENTS</span>
+            <h3>Invoice &amp; Receipt Maker</h3>
+            <p>Prepare a straightforward business invoice for printing or sharing.</p>
+            <p class="service-price">KES 10 <span>one-time tool access</span></p>
+            <div class="service-card-actions"><button type="button" class="service-open-button" data-platform-tool="invoice-maker">Open tool</button><a class="service-inquiry" data-service-inquiry href="https://wa.me/254742562742" target="_blank" rel="noopener noreferrer">Ask on WhatsApp</a></div>
+          </article>
+          <article class="service-card" data-service-card data-service-category="business" data-service-search="mpesa payment sheet paybill till business payments">
+            <span class="service-card-kicker">BUSINESS &amp; PAYMENTS</span>
+            <h3>M-Pesa Payment Sheet</h3>
+            <p>Make clear, print-ready Paybill or Buy Goods instructions for your customers.</p>
+            <p class="service-price">KES 10 <span>one-time tool access</span></p>
+            <div class="service-card-actions"><button type="button" class="service-open-button" data-platform-tool="mpesa-sheet">Open tool</button><a class="service-inquiry" data-service-inquiry href="https://wa.me/254742562742" target="_blank" rel="noopener noreferrer">Ask on WhatsApp</a></div>
+          </article>
+          <article class="service-card" data-service-card data-service-category="business" data-service-search="business email transformer writing payments">
+            <span class="service-card-kicker">BUSINESS &amp; PAYMENTS</span>
+            <h3>Business Email Transformer</h3>
+            <p>Turn rough notes into a polished professional email with the DIRA assistant.</p>
+            <p class="service-price">KES 50 <span>one-time tool access</span></p>
+            <div class="service-card-actions"><button type="button" class="service-open-button" data-platform-tool="business-email-transformer">Open tool</button><a class="service-inquiry" data-service-inquiry href="https://wa.me/254742562742" target="_blank" rel="noopener noreferrer">Ask on WhatsApp</a></div>
+          </article>
+          <article class="service-card" data-service-card data-service-category="business" data-service-search="dynamic image qr codes monthly payments">
+            <span class="service-card-kicker">BUSINESS &amp; PAYMENTS</span>
+            <h3>Dynamic Image QR</h3>
+            <p>Connect a QR code to a hosted image. The link becomes viewable after payment approval.</p>
+            <p class="service-price">KES 99 <span>per month</span></p>
+            <div class="service-card-actions"><a class="service-open-button service-link-button" href="#dynamic-qr">Start a request</a><a class="service-inquiry" data-service-inquiry href="https://wa.me/254742562742" target="_blank" rel="noopener noreferrer">Ask on WhatsApp</a></div>
+          </article>
+          <article class="service-card" data-service-card data-service-category="design" data-service-search="3d modeler design creative studio">
+            <span class="service-card-kicker">DESIGN &amp; 3D</span>
+            <h3>3D Modeler Studio</h3>
+            <p>Create and customize 3D models in the existing DIRA Studio. Maker and Pro access options are shown in the studio.</p>
+            <p class="service-price">KES 50 / 300 <span>Maker / Pro access</span></p>
+            <div class="service-card-actions"><a class="service-open-button service-link-button" href="/modeler.html">Open 3D Studio</a><a class="service-inquiry" data-service-inquiry href="https://wa.me/254742562742" target="_blank" rel="noopener noreferrer">Ask on WhatsApp</a></div>
+          </article>
+          <article class="service-card" data-service-card data-service-category="web" data-service-search="ai image generator creative web design">
+            <span class="service-card-kicker">WEB &amp; AI</span>
+            <h3>DIRA AI Image Generator</h3>
+            <p>Generate images with a daily free allowance, or ask about the monthly Pro plan.</p>
+            <p class="service-price">Free tier <span>5/day · Pro KES 700/month</span></p>
+            <div class="service-card-actions"><button type="button" class="service-open-button" data-platform-tool="dira-image-generator">Open AI tool</button><a class="service-inquiry" data-service-inquiry href="https://wa.me/254742562742" target="_blank" rel="noopener noreferrer">Ask about Pro</a></div>
+          </article>
+          <article class="service-card" data-service-card data-service-category="web" data-service-search="website web app digital presence development">
+            <span class="service-card-kicker">WEB &amp; AI</span>
+            <h3>Web &amp; Digital Presence</h3>
+            <p>Discuss a website or web-app project and receive a custom scope and quote before work begins.</p>
+            <p class="service-price">Custom quote <span>no upfront commitment</span></p>
+            <div class="service-card-actions"><a class="service-open-button service-link-button" data-service-inquiry href="https://wa.me/254742562742" target="_blank" rel="noopener noreferrer">Discuss a project</a></div>
+          </article>
+          <article class="service-card service-card-free" data-service-card data-service-category="free" data-service-search="whatsapp link generator message free tools">
+            <span class="service-card-kicker">FREE TOOLS</span>
+            <h3>WhatsApp Link Generator</h3>
+            <p>Create a click-to-chat link with a Kenyan phone number and optional message.</p>
+            <p class="service-price">Free <span>runs in your browser</span></p>
+            <div class="service-card-actions"><a class="service-open-button service-link-button" href="#free-whatsapp">Use free tool</a></div>
+          </article>
+          <article class="service-card service-card-free" data-service-card data-service-category="free" data-service-search="qr code generator free tools">
+            <span class="service-card-kicker">FREE TOOLS</span>
+            <h3>QR Code Generator</h3>
+            <p>Create a downloadable QR code from text or a URL without sending it to our server.</p>
+            <p class="service-price">Free <span>runs in your browser</span></p>
+            <div class="service-card-actions"><a class="service-open-button service-link-button" href="#free-qr">Use free tool</a></div>
+          </article>
+          <article class="service-card service-card-free" data-service-card data-service-category="free" data-service-search="age date calculator birthday free tools">
+            <span class="service-card-kicker">FREE TOOLS</span>
+            <h3>Age &amp; Date Calculator</h3>
+            <p>Calculate age in years, months and days, plus the time until the next birthday.</p>
+            <p class="service-price">Free <span>runs in your browser</span></p>
+            <div class="service-card-actions"><a class="service-open-button service-link-button" href="#free-age">Use free tool</a></div>
+          </article>
+          <article class="service-card service-card-free" data-service-card data-service-category="free" data-service-search="percentage discount calculator money free tools">
+            <span class="service-card-kicker">FREE TOOLS</span>
+            <h3>Quick Discount Calculator</h3>
+            <p>Work out a discount amount and the resulting price instantly.</p>
+            <p class="service-price">Free <span>runs in your browser</span></p>
+            <div class="service-card-actions"><a class="service-open-button service-link-button" href="#free-discount">Use free tool</a></div>
+          </article>
+        </div>
+        <p class="service-action-status" id="service-action-status" role="status" aria-live="polite"></p>
+        <p class="service-disclaimer">DIRA PULSE TECHNOLOGIES is an independent service provider and is not affiliated with any government agency. Always confirm current requirements with the relevant official source.</p>
+      </section>
+
+      <section class="how-section section-wrap" id="how-it-works" aria-labelledby="how-title">
+        <div class="section-heading">
+          <div><p class="eyebrow">A SIMPLE, CLEAR PROCESS</p><h2 id="how-title">From choosing to<br><span class="heading-period">delivery.</span></h2></div>
+          <p>Know what happens next before you share details or make a payment.</p>
+        </div>
+        <ol class="how-steps">
+          <li><span>01</span><h3>Choose</h3><p>Browse a service or open a free tool.</p></li>
+          <li><span>02</span><h3>Share details</h3><p>Provide only the information needed for the task.</p></li>
+          <li><span>03</span><h3>Confirm / Pay</h3><p>Review the price and instructions before paying.</p></li>
+          <li><span>04</span><h3>Execution</h3><p>We process the request or your selected tool does the work.</p></li>
+          <li><span>05</span><h3>Delivery</h3><p>Receive the result or follow the tool’s download steps.</p></li>
+        </ol>
       </section>
 
       <section class="tools-section section-wrap" id="tools" data-section="digital tools" aria-labelledby="tools-title">
@@ -194,6 +338,66 @@
           <button class="tools-filter is-active" type="button" data-tool-category="all" aria-pressed="true">All tools</button>
         </nav>
         <div class="tools-categories" id="tools-categories" aria-live="polite"></div>
+      </section>
+
+      <section class="free-tools-section section-wrap" id="free-tools" aria-labelledby="free-tools-title">
+        <div class="section-heading">
+          <div><p class="eyebrow">USEFUL AT NO COST</p><h2 id="free-tools-title">Free everyday<br><span class="heading-period">micro-tools.</span></h2></div>
+          <p>These quick utilities run in your browser. The details you enter into them are not sent to DIRA PULSE.</p>
+        </div>
+        <div class="free-tools-grid">
+          <article class="free-tool-card" id="free-whatsapp">
+            <span class="free-tool-icon" aria-hidden="true">↗</span>
+            <h3>WhatsApp Link Generator</h3>
+            <p>Create a click-to-chat link. Use a Kenyan number, with or without the leading zero.</p>
+            <form id="free-whatsapp-form">
+              <label for="free-whatsapp-phone">Kenyan mobile number</label>
+              <input id="free-whatsapp-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0712 345 678" maxlength="20" required>
+              <label for="free-whatsapp-message">Optional message</label>
+              <textarea id="free-whatsapp-message" name="message" rows="3" maxlength="500" placeholder="Hello, I'd like to know more..."></textarea>
+              <button class="button button-primary" type="submit">Create WhatsApp link</button>
+              <p class="free-tool-status" id="free-whatsapp-status" role="status" aria-live="polite"></p>
+              <a class="free-tool-result-link" id="free-whatsapp-result" hidden target="_blank" rel="noopener noreferrer">Open generated link</a>
+            </form>
+          </article>
+          <article class="free-tool-card" id="free-qr">
+            <span class="free-tool-icon" aria-hidden="true">▦</span>
+            <h3>QR Code Generator</h3>
+            <p>Enter text or a URL to create a QR code locally, then download it as a PNG.</p>
+            <form id="free-qr-form">
+              <label for="free-qr-content">Text or URL</label>
+              <textarea id="free-qr-content" name="content" rows="3" maxlength="2000" placeholder="https://example.com" required></textarea>
+              <button class="button button-primary" type="submit">Generate QR code</button>
+              <p class="free-tool-status" id="free-qr-status" role="status" aria-live="polite"></p>
+              <div class="free-qr-output" id="free-qr-output" role="img" aria-label="Generated QR code"></div>
+              <a class="free-tool-result-link" id="free-qr-download" hidden download="dira-qr-code.png">Download QR PNG</a>
+            </form>
+          </article>
+          <article class="free-tool-card" id="free-age">
+            <span class="free-tool-icon" aria-hidden="true">◷</span>
+            <h3>Age &amp; Date Calculator</h3>
+            <p>Find an age in years, months and days, and see how many days remain until the next birthday.</p>
+            <form id="free-age-form">
+              <label for="free-age-birthdate">Date of birth</label>
+              <input id="free-age-birthdate" name="birthdate" type="date" required>
+              <button class="button button-primary" type="submit">Calculate age</button>
+              <p class="free-tool-status" id="free-age-status" role="status" aria-live="polite"></p>
+            </form>
+          </article>
+          <article class="free-tool-card" id="free-discount">
+            <span class="free-tool-icon" aria-hidden="true">%</span>
+            <h3>Quick Discount Calculator</h3>
+            <p>Calculate a percentage discount and the final amount to pay.</p>
+            <form id="free-discount-form">
+              <label for="free-discount-amount">Original price (KES)</label>
+              <input id="free-discount-amount" name="amount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="2500" required>
+              <label for="free-discount-rate">Discount (%)</label>
+              <input id="free-discount-rate" name="rate" type="number" min="0" max="100" step="0.01" inputmode="decimal" placeholder="10" required>
+              <button class="button button-primary" type="submit">Calculate discount</button>
+              <p class="free-tool-status" id="free-discount-status" role="status" aria-live="polite"></p>
+            </form>
+          </article>
+        </div>
       </section>
 
       <section class="shop-section section-wrap" id="shop" data-section="shop" aria-labelledby="shop-title">
@@ -258,19 +462,66 @@
         </div>
       </section>
 
+      <section class="guides-section section-wrap" id="guides" aria-labelledby="guides-title">
+        <div class="section-heading">
+          <div><p class="eyebrow">A LITTLE PREPARATION GOES A LONG WAY</p><h2 id="guides-title">Helpful guides<span class="heading-period">.</span></h2></div>
+          <p>Short, practical notes to help you use digital services and payments with confidence.</p>
+        </div>
+        <div class="guide-grid">
+          <article class="guide-card"><span>01 / DOCUMENTS</span><h3>Before sharing a document</h3><p>Check that you have the right file and remove details that are not needed. Never send account passwords, one-time codes or M-Pesa PINs.</p><a href="#faq">Read the privacy FAQs <span aria-hidden="true">→</span></a></article>
+          <article class="guide-card"><span>02 / PAYMENTS</span><h3>Paying with M-Pesa</h3><p>Follow the displayed instructions, confirm the recipient name on your phone, and keep your confirmation message. Never share your PIN.</p><a href="#dynamic-qr">See the QR service <span aria-hidden="true">→</span></a></article>
+          <article class="guide-card"><span>03 / OFFICIAL USE</span><h3>Check official requirements</h3><p>Photo sizes, forms and submission rules can change. Confirm the current instructions with the relevant government office before applying.</p><a href="#services">Browse everyday services <span aria-hidden="true">→</span></a></article>
+          <article class="guide-card"><span>04 / CREATIVE WORK</span><h3>Plan a 3D or web project</h3><p>Bring a short brief, intended use and any reference material. We’ll discuss scope and cost before custom work begins.</p><a href="/modeler.html">Visit the 3D Studio <span aria-hidden="true">→</span></a></article>
+        </div>
+      </section>
+
+      <section class="faq-section section-wrap" id="faq" aria-labelledby="faq-title">
+        <div class="section-heading">
+          <div><p class="eyebrow">CLEAR ANSWERS, BEFORE YOU START</p><h2 id="faq-title">Frequently asked<br><span class="heading-period">questions.</span></h2></div>
+          <p>Still unsure? <a href="https://wa.me/254742562742?text=Hi%20DIRA%20PULSE%2C%20I%20have%20a%20question%20about%20your%20services." target="_blank" rel="noopener noreferrer">Ask us on WhatsApp</a>.</p>
+        </div>
+        <div class="faq-list">
+          <details><summary>Are the prices shown before I start?</summary><p>Yes. The service directory shows the current listed one-time or monthly price where one is set. Custom work is quoted separately before you commit. Confirm the final amount and instructions before paying.</p></details>
+          <details><summary>How do paid tools work?</summary><p>Open the tool to see its access and payment steps. Some requests need payment verification before access is enabled. Keep your M-Pesa confirmation message and never share your M-Pesa PIN or one-time password.</p></details>
+          <details><summary>Do the free tools upload my information?</summary><p>The WhatsApp link, QR, age and discount utilities on this page run in your browser and do not send the values you enter to our service. Opening a generated WhatsApp link will take you to WhatsApp.</p></details>
+          <details><summary>Are you an official government service?</summary><p>No. DIRA PULSE TECHNOLOGIES is an independent provider, not a government agency or an official government portal. Please verify current forms, photo specifications and application requirements with the relevant authority.</p></details>
+          <details><summary>What information should I send?</summary><p>Only share what is needed for the service you chose. Do not send passwords, account PINs, one-time codes, or payment credentials. Ask us if you are unsure whether a detail is necessary.</p></details>
+          <details><summary>Can you build a website or a custom 3D project?</summary><p>Yes, you can contact us to discuss a web or creative project. We’ll confirm the scope, price and delivery expectations with you before beginning custom work.</p></details>
+        </div>
+      </section>
+
+      <section class="reviews-section section-wrap" id="reviews" aria-labelledby="reviews-title">
+        <div class="section-heading">
+          <div><p class="eyebrow">FEEDBACK, SHARED WITH PERMISSION</p><h2 id="reviews-title">Customer reviews<span class="heading-period">.</span></h2></div>
+        </div>
+        <div class="reviews-empty">
+          <span class="reviews-mark" aria-hidden="true">“</span>
+          <div><h3>No customer reviews published yet.</h3><p>We don’t publish invented testimonials. If you’ve used a service, you can share feedback with us; it will only be published with your permission.</p></div>
+          <a class="button button-secondary" href="https://wa.me/254742562742?text=Hi%20DIRA%20PULSE%2C%20I%27d%20like%20to%20share%20feedback%20about%20a%20service." target="_blank" rel="noopener noreferrer">Share feedback</a>
+        </div>
+      </section>
+
       <section class="why-section" id="why-dira-pulse" data-section="about dira pulse">
         <div class="why-inner section-wrap">
-          <div><p class="eyebrow">THE DIRA PULSE DIFFERENCE</p><h2>Good tech should<br>feel <span>this simple.</span></h2></div>
-          <p>We make it easier to find the technology that fits your life — with a carefully chosen range, honest product details and a team ready to help.</p>
-          <a class="text-link" href="#shop">Shop the collection <span aria-hidden="true">→</span></a>
+          <div><p class="eyebrow">THE DIRA PULSE DIFFERENCE</p><h2>Digital services should<br>feel <span>this simple.</span></h2></div>
+          <p>We bring useful tools, creative technology and clear service steps together — with prices up front and a real person to contact when you need help.</p>
+          <a class="text-link" href="#services">Browse services <span aria-hidden="true">→</span></a>
         </div>
       </section>
     </main>
 
     <footer class="site-footer">
-      <a class="brand footer-brand" href="#top"><span class="brand-mark" aria-hidden="true">D</span><span class="brand-name">DIRA PULSE <span>TECHNOLOGIES</span></span></a>
-      <p>Technology that moves with you.</p>
-      <span class="copyright">©️ <span id="current-year"></span> DIRA PULSE TECHNOLOGIES</span>
+      <div class="footer-main">
+        <div class="footer-about">
+          <a class="brand footer-brand" href="#top"><span class="brand-mark" aria-hidden="true">D</span><span class="brand-name">DIRA PULSE <span>TECHNOLOGIES</span></span></a>
+          <p>Practical digital and creative services for customers across Kenya.</p>
+          <p class="footer-independent">Independent provider. Not affiliated with government agencies.</p>
+        </div>
+        <div class="footer-column"><h2>Explore</h2><a href="#services">Services</a><a href="#free-tools">Free tools</a><a href="#tools">Digital utilities</a><a href="#shop">Shop</a></div>
+        <div class="footer-column"><h2>Help</h2><a href="#how-it-works">How it works</a><a href="#guides">Guides</a><a href="#faq">FAQs</a><a href="#reviews">Reviews</a></div>
+        <div class="footer-column"><h2>Contact</h2><a href="https://wa.me/254742562742?text=Hi%20DIRA%20PULSE%2C%20I%27d%20like%20to%20make%20an%20enquiry." target="_blank" rel="noopener noreferrer">WhatsApp us</a><a href="/modeler.html">3D Studio</a><a href="#dynamic-qr">Dynamic Image QR</a></div>
+      </div>
+      <div class="footer-bottom"><span>© <span id="current-year"></span> DIRA PULSE TECHNOLOGIES</span><span>Never share your M-Pesa PIN, passwords or one-time codes.</span></div>
     </footer>
   </div>
 

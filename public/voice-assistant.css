@@ -1485,3 +1485,183 @@
     overflow-y: auto;
   }
 }
+
+.voice-assistant-widget {
+  --va-bg: #050505;
+  --va-panel: #0E1110;
+  --va-border: rgba(57,255,20,.22);
+  --va-muted: #A3B3AA;
+  --va-text: #FFFFFF;
+  --va-accent: #39FF14;
+  --va-blue: #39FF14;
+}
+.voice-assistant-panel {
+  border-color: var(--va-border);
+  background: #0E1110;
+  color: #FFFFFF;
+  box-shadow: 0 24px 70px rgba(0,0,0,.56),0 0 24px rgba(57,255,20,.08);
+}
+.voice-assistant-launcher,
+.voice-assistant-send,
+.voice-assistant-image-generate,
+.voice-assistant-image-download {
+  border: 1px solid #050505;
+  background: #39FF14;
+  color: #050505;
+  box-shadow: 0 12px 35px rgba(0,0,0,.38),0 0 24px rgba(57,255,20,.14);
+}
+.voice-assistant-launcher-label,
+.voice-assistant-launcher-label > span { color: #050505; text-shadow: none; }
+.voice-assistant-launcher:hover,
+.voice-assistant-send:hover:not(:disabled),
+.voice-assistant-image-generate:hover:not(:disabled),
+.voice-assistant-image-download:hover { background: #2DE010; color: #050505; }
+.voice-assistant-button,
+.voice-assistant-text-button,
+.voice-assistant-icon-button {
+  border-color: var(--va-border);
+  background: #050505;
+  color: #FFFFFF;
+}
+.voice-assistant-header,
+.voice-assistant-form,
+.voice-assistant-audio-controls,
+.voice-assistant-shortcuts,
+.voice-assistant-image-studio { border-color: var(--va-border); }
+.voice-assistant-form textarea,
+.voice-assistant-image-prompt,
+.voice-assistant-image-aspect,
+.voice-assistant-image-input {
+  border-color: var(--va-border);
+  background: #050505;
+  color: #FFFFFF;
+}
+.voice-assistant-message,
+.voice-assistant-image-model,
+.voice-assistant-pro-gate,
+.voice-assistant-image-result {
+  border-color: var(--va-border);
+  background: #0E1110;
+  color: #FFFFFF;
+}
+.voice-assistant-message.is-user,
+.voice-assistant-image-model.is-selected { border-color: #39FF14; background: rgba(57,255,20,.1); }
+.voice-assistant-widget button:focus-visible,
+.voice-assistant-widget textarea:focus-visible,
+.voice-assistant-widget summary:focus-visible {
+  outline: 2px solid #39FF14;
+  box-shadow: 0 0 0 2px #050505;
+}
+
+:root:not([data-theme="dark"]) .voice-assistant-widget {
+  --va-bg: #FFFFFF;
+  --va-panel: #F4F6F5;
+  --va-border: #0A0A0A;
+  --va-muted: #374151;
+  --va-text: #050505;
+  --va-accent: #39FF14;
+  --va-blue: #050505;
+}
+:root:not([data-theme="dark"]) .voice-assistant-panel {
+  border: 1.5px solid #0A0A0A;
+  background: #F4F6F5;
+  color: #050505;
+  box-shadow: 0 4px 14px rgba(0,0,0,.08);
+}
+:root:not([data-theme="dark"]) .voice-assistant-launcher,
+:root:not([data-theme="dark"]) .voice-assistant-send,
+:root:not([data-theme="dark"]) .voice-assistant-image-generate,
+:root:not([data-theme="dark"]) .voice-assistant-image-download {
+  border: 1.5px solid #050505;
+  background: #39FF14;
+  color: #050505;
+}
+:root:not([data-theme="dark"]) .voice-assistant-button,
+:root:not([data-theme="dark"]) .voice-assistant-text-button,
+:root:not([data-theme="dark"]) .voice-assistant-icon-button {
+  border: 1.5px solid #0A0A0A;
+  background: #FFFFFF;
+  color: #050505;
+}
+:root:not([data-theme="dark"]) .voice-assistant-header,
+:root:not([data-theme="dark"]) .voice-assistant-form,
+:root:not([data-theme="dark"]) .voice-assistant-audio-controls,
+:root:not([data-theme="dark"]) .voice-assistant-shortcuts,
+:root:not([data-theme="dark"]) .voice-assistant-image-studio,
+:root:not([data-theme="dark"]) .voice-assistant-messages,
+:root:not([data-theme="dark"]) .voice-assistant-message,
+:root:not([data-theme="dark"]) .voice-assistant-image-model,
+:root:not([data-theme="dark"]) .voice-assistant-pro-gate,
+:root:not([data-theme="dark"]) .voice-assistant-image-result {
+  border-color: #0A0A0A;
+  background-color: #F4F6F5;
+  color: #050505;
+}
+:root:not([data-theme="dark"]) .voice-assistant-form textarea,
+:root:not([data-theme="dark"]) .voice-assistant-image-prompt,
+:root:not([data-theme="dark"]) .voice-assistant-image-aspect,
+:root:not([data-theme="dark"]) .voice-assistant-image-input {
+  border: 1.5px solid #0A0A0A;
+  background: #FFFFFF;
+  color: #050505;
+}
+:root:not([data-theme="dark"]) .voice-assistant-message.is-user,
+:root:not([data-theme="dark"]) .voice-assistant-image-model.is-selected { border-color: #050505; background: #39FF14; color: #050505; }
+:root:not([data-theme="dark"]) .voice-assistant-widget button:focus-visible,
+:root:not([data-theme="dark"]) .voice-assistant-widget textarea:focus-visible,
+:root:not([data-theme="dark"]) .voice-assistant-widget summary:focus-visible {
+  outline: 2px solid #050505;
+  box-shadow: 0 0 0 2px #39FF14;
+}
+
+.voice-assistant-orb {
+  border-color: rgba(57,255,20,.72);
+  background:
+    radial-gradient(circle at 50% 50%,rgba(255,255,255,.98) 0 4%,rgba(57,255,20,.9) 12%,rgba(57,255,20,.35) 34%,transparent 62%),
+    radial-gradient(circle at 25% 80%,rgba(57,255,20,.42),transparent 48%),
+    radial-gradient(circle at 84% 18%,rgba(163,179,170,.28),transparent 51%),
+    #050505;
+  box-shadow: 0 0 9px rgba(255,255,255,.6),0 0 22px rgba(57,255,20,.62),0 0 34px rgba(57,255,20,.3),inset 0 0 13px rgba(255,255,255,.21);
+}
+.voice-assistant-orb::before,
+.voice-assistant-orb::after { border-color: rgba(57,255,20,.8); }
+.voice-assistant-orb::before { box-shadow: 0 0 9px rgba(57,255,20,.8),0 0 17px rgba(57,255,20,.75); }
+.voice-assistant-orb::after { box-shadow: 0 0 11px rgba(57,255,20,.84),0 0 19px rgba(57,255,20,.72); }
+.voice-assistant-orb__ribbon,
+.voice-assistant-orb__ribbon--pink,
+.voice-assistant-orb__ribbon--blue,
+.voice-assistant-orb__ribbon--cyan {
+  border-color: rgba(57,255,20,.95);
+  box-shadow: 0 0 8px rgba(57,255,20,.95),0 0 15px rgba(57,255,20,.63);
+}
+.voice-assistant-orb__core {
+  background: #FFFFFF;
+  box-shadow: 0 0 5px 2px #FFFFFF,0 0 13px 5px rgba(57,255,20,.95),0 0 22px 8px rgba(57,255,20,.56);
+}
+.voice-assistant-widget.is-energized .voice-assistant-orb,
+.voice-assistant-widget.is-energized .voice-assistant-orb::before,
+.voice-assistant-widget.is-energized .voice-assistant-orb::after,
+.voice-assistant-widget.is-energized .voice-assistant-orb__ribbon--pink,
+.voice-assistant-widget.is-energized .voice-assistant-orb__ribbon--blue,
+.voice-assistant-widget.is-energized .voice-assistant-orb__ribbon--cyan,
+.voice-assistant-widget.is-energized .voice-assistant-orb__core {
+  border-color: #39FF14;
+  box-shadow: 0 0 12px rgba(57,255,20,.85),0 0 24px rgba(57,255,20,.48);
+}
+.voice-assistant-status[data-state="listening"],
+.voice-assistant-image-status,
+.voice-assistant-image-plan,
+.voice-assistant-pro-gate > strong { color: #39FF14; }
+:root:not([data-theme="dark"]) .voice-assistant-device-note,
+:root:not([data-theme="dark"]) .voice-assistant-shortcuts,
+:root:not([data-theme="dark"]) .voice-assistant-image-studio,
+:root:not([data-theme="dark"]) .voice-assistant-image-model small,
+:root:not([data-theme="dark"]) .voice-assistant-pro-gate p { color: #374151; }
+:root:not([data-theme="dark"]) .voice-assistant-status[data-state="listening"],
+:root:not([data-theme="dark"]) .voice-assistant-image-status,
+:root:not([data-theme="dark"]) .voice-assistant-image-plan,
+:root:not([data-theme="dark"]) .voice-assistant-pro-gate > strong { color: #050505; }
+:root:not([data-theme="dark"]) .voice-assistant-device-note strong,
+:root:not([data-theme="dark"]) .voice-assistant-image-label,
+:root:not([data-theme="dark"]) .voice-assistant-shortcuts summary,
+:root:not([data-theme="dark"]) .voice-assistant-image-studio summary { color: #050505; }
