@@ -77,9 +77,9 @@
     const highlight = $('#hero-highlight');
     if (!highlight || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const phrases = [
-      'with everyday services.',
-      'with creative, 3D and web projects.',
-      'with fast payment tools.',
+      'everyday services.',
+      'creative, 3D and web projects.',
+      'fast payment tools.',
     ];
     let index = 0;
     window.setInterval(() => {

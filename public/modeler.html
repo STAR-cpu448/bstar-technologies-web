@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#050505">
+  <meta name="theme-color" content="#050605">
   <meta name="description" content="Design a universal parametric 3D model with the DIRA PULSE 3D Studio.">
   <title>3D Parametric Modeler — DIRA PULSE TECHNOLOGIES</title>
   <script src="/security-diagnostics.js?v=2"></script>
@@ -46,6 +46,21 @@
     .pro-label,.tier-card:has(input[value="pro"]) b{color:#FFD700}
     .tier-card:has(input[value="pro"]) .pro-label span{border-color:rgba(255,215,0,.45)}
     .tier-card:has(input[value="pro"]:checked){border-color:#FFD700;background:rgba(255,215,0,.08);box-shadow:inset 0 0 0 1px rgba(255,215,0,.2)}
+  </style>
+  <style>
+    :root{--bg:#050605;--panel:#0C0F0E;--line:rgba(34,197,94,.22);--lime:#22C55E;--violet:#22C55E}
+    body{background:radial-gradient(ellipse at 72% 12%,rgba(34,197,94,.08),transparent 35%),var(--bg);color:#FFFFFF}
+    .studio-header{border-color:var(--line);background:rgba(5,6,5,.9);backdrop-filter:blur(12px)}
+    .control-panel,.viewport-panel,.payment-dialog{border-color:var(--line);background:#0C0F0E;color:#FFFFFF}
+    .maker-note,.tier-card,.payment-instructions,.payment-status,.modeler-toast,.viewport-chip{border-color:var(--line);background:#050605}
+    .parameter select,.payment-fields input,.close-button{border-color:var(--line);background:#050605}
+    .brand-mark,.export-button,.payment-button{border-color:#22C55E;background:#22C55E;color:#050605}
+    .parameter-value,.viewport-chip strong,.payment-heading p,.payment-instructions strong,.payment-status[data-state=success],.modeler-toast,.back-link:hover{color:#22C55E}
+    .tier-card:has(input:checked){border-color:#22C55E;background:rgba(34,197,94,.1);box-shadow:inset 0 0 0 1px rgba(34,197,94,.2)}
+    .export-button:hover,.payment-button:hover{background:#22C55E;color:#050605;filter:brightness(.94)}
+    button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #22C55E;outline-offset:3px;box-shadow:0 0 0 2px #050605}
+    .pro-label,.tier-card:has(input[value="pro"]) b{color:#FFD700}
+    .tier-card:has(input[value="pro"]):has(input:checked){border-color:#FFD700;background:rgba(255,215,0,.08);box-shadow:inset 0 0 0 1px rgba(255,215,0,.2)}
   </style>
 </head>
 <body>

@@ -1665,3 +1665,166 @@
 :root:not([data-theme="dark"]) .voice-assistant-image-label,
 :root:not([data-theme="dark"]) .voice-assistant-shortcuts summary,
 :root:not([data-theme="dark"]) .voice-assistant-image-studio summary { color: #050505; }
+
+.voice-assistant-widget {
+  --va-bg: #050605;
+  --va-panel: #0C0F0E;
+  --va-border: rgba(34, 197, 94, .22);
+  --va-muted: #A3B3AA;
+  --va-text: #FFFFFF;
+  --va-accent: #22C55E;
+  --va-blue: #22C55E;
+}
+
+.voice-assistant-panel,
+.voice-assistant-message,
+.voice-assistant-image-model,
+.voice-assistant-pro-gate,
+.voice-assistant-image-result {
+  border-color: var(--va-border);
+  background: var(--va-panel);
+  color: var(--va-text);
+}
+
+.voice-assistant-launcher,
+.voice-assistant-send,
+.voice-assistant-image-generate,
+.voice-assistant-image-download {
+  border-color: var(--va-accent);
+  background: var(--va-accent);
+  color: #050605;
+  box-shadow: 0 12px 35px rgba(0, 0, 0, .38), 0 0 20px rgba(34, 197, 94, .12);
+}
+
+.voice-assistant-launcher:hover,
+.voice-assistant-send:hover:not(:disabled),
+.voice-assistant-image-generate:hover:not(:disabled),
+.voice-assistant-image-download:hover {
+  background: var(--va-accent);
+  color: #050605;
+  filter: brightness(.94);
+}
+
+.voice-assistant-message.is-user,
+.voice-assistant-image-model.is-selected {
+  border-color: var(--va-accent);
+  background: var(--va-accent-soft, rgba(34, 197, 94, .12));
+}
+
+.voice-assistant-widget button:focus-visible,
+.voice-assistant-widget textarea:focus-visible,
+.voice-assistant-widget summary:focus-visible {
+  outline: 2px solid var(--va-accent);
+  box-shadow: 0 0 0 2px var(--va-bg);
+}
+
+.voice-assistant-orb {
+  border-color: rgba(34, 197, 94, .68);
+  background:
+    radial-gradient(circle at 50% 50%, rgba(255,255,255,.98) 0 4%, rgba(34,197,94,.82) 12%, rgba(34,197,94,.3) 34%, transparent 62%),
+    radial-gradient(circle at 25% 80%, rgba(34,197,94,.34), transparent 48%),
+    radial-gradient(circle at 84% 18%, rgba(255,215,0,.2), transparent 51%),
+    #050605;
+  box-shadow: 0 0 9px rgba(255,255,255,.5), 0 0 20px rgba(34,197,94,.48), 0 0 32px rgba(34,197,94,.22), inset 0 0 13px rgba(255,255,255,.2);
+}
+
+.voice-assistant-orb::before,
+.voice-assistant-orb::after {
+  border-color: rgba(34, 197, 94, .76);
+}
+
+.voice-assistant-orb::before {
+  box-shadow: 0 0 8px rgba(34,197,94,.72), 0 0 15px rgba(34,197,94,.58);
+}
+
+.voice-assistant-orb::after {
+  box-shadow: 0 0 9px rgba(34,197,94,.76), 0 0 16px rgba(34,197,94,.56);
+}
+
+.voice-assistant-orb__ribbon,
+.voice-assistant-orb__ribbon--pink,
+.voice-assistant-orb__ribbon--blue,
+.voice-assistant-orb__ribbon--cyan {
+  border-color: rgba(34,197,94,.88);
+  box-shadow: 0 0 7px rgba(34,197,94,.8), 0 0 13px rgba(34,197,94,.5);
+}
+
+.voice-assistant-orb__core {
+  background: #FFFFFF;
+  box-shadow: 0 0 5px 2px #FFFFFF, 0 0 12px 5px rgba(34,197,94,.85), 0 0 20px 8px rgba(34,197,94,.4);
+}
+
+.voice-assistant-widget.is-energized .voice-assistant-orb,
+.voice-assistant-widget.is-energized .voice-assistant-orb::before,
+.voice-assistant-widget.is-energized .voice-assistant-orb::after,
+.voice-assistant-widget.is-energized .voice-assistant-orb__ribbon--pink,
+.voice-assistant-widget.is-energized .voice-assistant-orb__ribbon--blue,
+.voice-assistant-widget.is-energized .voice-assistant-orb__ribbon--cyan,
+.voice-assistant-widget.is-energized .voice-assistant-orb__core {
+  border-color: #22C55E;
+  box-shadow: 0 0 10px rgba(34,197,94,.72), 0 0 21px rgba(34,197,94,.38);
+}
+
+.voice-assistant-status[data-state="listening"],
+.voice-assistant-image-status,
+.voice-assistant-image-plan {
+  color: #22C55E;
+}
+
+:root:not([data-theme="dark"]) .voice-assistant-widget {
+  --va-bg: #FFFFFF;
+  --va-panel: #F6F8F7;
+  --va-border: #090C0B;
+  --va-muted: #374151;
+  --va-text: #090C0B;
+  --va-accent: #16A34A;
+  --va-blue: #090C0B;
+}
+
+:root:not([data-theme="dark"]) .voice-assistant-panel,
+:root:not([data-theme="dark"]) .voice-assistant-message,
+:root:not([data-theme="dark"]) .voice-assistant-image-model,
+:root:not([data-theme="dark"]) .voice-assistant-pro-gate,
+:root:not([data-theme="dark"]) .voice-assistant-image-result {
+  border: 1.5px solid #090C0B;
+  background: #F6F8F7;
+  color: #090C0B;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .08);
+}
+
+:root:not([data-theme="dark"]) .voice-assistant-launcher,
+:root:not([data-theme="dark"]) .voice-assistant-send,
+:root:not([data-theme="dark"]) .voice-assistant-image-generate,
+:root:not([data-theme="dark"]) .voice-assistant-image-download {
+  border: 1.5px solid #090C0B;
+  background: #16A34A;
+  color: #050605;
+}
+
+:root:not([data-theme="dark"]) .voice-assistant-message.is-user,
+:root:not([data-theme="dark"]) .voice-assistant-image-model.is-selected {
+  border-color: #090C0B;
+  background: rgba(22, 163, 74, .14);
+  color: #090C0B;
+}
+
+:root:not([data-theme="dark"]) .voice-assistant-widget button:focus-visible,
+:root:not([data-theme="dark"]) .voice-assistant-widget textarea:focus-visible,
+:root:not([data-theme="dark"]) .voice-assistant-widget summary:focus-visible {
+  outline: 2px solid #090C0B;
+  box-shadow: 0 0 0 2px #16A34A;
+}
+
+:root:not([data-theme="dark"]) .voice-assistant-orb {
+  background:
+    radial-gradient(circle at 50% 50%, rgba(255,255,255,.98) 0 4%, rgba(22,163,74,.86) 12%, rgba(22,163,74,.32) 34%, transparent 62%),
+    radial-gradient(circle at 25% 80%, rgba(22,163,74,.34), transparent 48%),
+    radial-gradient(circle at 84% 18%, rgba(217,119,6,.2), transparent 51%),
+    #FFFFFF;
+}
+
+:root:not([data-theme="dark"]) .voice-assistant-status[data-state="listening"],
+:root:not([data-theme="dark"]) .voice-assistant-image-status,
+:root:not([data-theme="dark"]) .voice-assistant-image-plan {
+  color: #166534;
+}
