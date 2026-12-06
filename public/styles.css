@@ -70,22 +70,33 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 #brand-splash { position: fixed; z-index: 99999; inset: 0; display: grid; place-content: center; justify-items: center; gap: 27px; background: #FFFFFF; color: #050505; opacity: 1; transform: translateY(0); transition: opacity .6s ease, transform .6s ease; pointer-events: none; }
 #brand-splash.is-hidden { opacity: 0; transform: translateY(-18px); pointer-events: none; }
 :root[data-theme="dark"] #brand-splash { background: #050605; color: #FFFFFF; }
-.brand-splash__logo { display: flex; align-items: center; gap: 14px; opacity: 0; transform: scale(.88); animation: brand-splash-arrive .9s cubic-bezier(.2,.8,.2,1) .1s forwards; }
+.brand-splash__logo { display: flex; align-items: center; gap: 14px; opacity: 1; transform: none; }
 .brand-splash__logo .brand-mark { width: 52px; height: 52px; border-radius: 16px; font-size: 29px; box-shadow: 0 0 28px rgba(34,197,94,.18),0 0 50px rgba(255,215,0,.10); }
 .brand-splash__logo .brand-name { font-size: 16px; }
 .brand-splash__logo .brand-name span { padding-top: 5px; font-size: 9px; }
+#festive-pajama-man { display: block; width: 82px; height: auto; flex: 0 0 auto; opacity: 0; transform: translate(14px, 7px) scale(.86); transform-origin: center bottom; animation: festive-pajama-arrive .7s cubic-bezier(.2,.8,.2,1) 1s both; filter: drop-shadow(0 5px 10px rgba(34,197,94,.2)); }
 .brand-splash__loader { width: 112px; height: 2px; overflow: hidden; border-radius: 2px; background: rgba(163,179,170,.25); }
-.brand-splash__loader::after { display: block; width: 100%; height: 100%; border-radius: inherit; background: linear-gradient(90deg,#22C55E,#FFD700); box-shadow: 0 0 10px rgba(34,197,94,.38),0 0 14px rgba(255,215,0,.18); content: ""; transform: scaleX(0); transform-origin: left center; animation: brand-splash-progress 2s linear forwards; }
-@keyframes brand-splash-arrive { to { opacity: 1; transform: scale(1); } }
+.brand-splash__loader::after { display: block; width: 100%; height: 100%; border-radius: inherit; background: linear-gradient(90deg,#22C55E,#FFD700); box-shadow: 0 0 10px rgba(34,197,94,.38),0 0 14px rgba(255,215,0,.18); content: ""; transform: scaleX(0); transform-origin: left center; animation: brand-splash-progress 3s linear forwards; }
 @keyframes brand-splash-progress { to { transform: scaleX(1); } }
+@keyframes festive-pajama-arrive {
+  0% { opacity: 0; transform: translate(14px, 7px) scale(.86); }
+  68% { opacity: 1; transform: translate(-2px, -2px) scale(1.04); }
+  100% { opacity: 1; transform: translate(0, 0) scale(1); }
+}
 .festive-snow { position: fixed; z-index: 10; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 :root:not([data-theme="dark"]) .festive-toggle { position: fixed; z-index: 201; bottom: max(16px, env(safe-area-inset-bottom)); left: max(16px, env(safe-area-inset-left)); padding: 8px 12px; border: 1.5px solid #0A0A0A; border-radius: 999px; background: #39FF14; box-shadow: 0 4px 14px rgba(0,0,0,.08); color: #050505; font-size: 11px; font-weight: 700; cursor: pointer; backdrop-filter: blur(10px); }
 .festive-toggle { position: fixed; z-index: 201; bottom: max(16px, env(safe-area-inset-bottom)); left: max(16px, env(safe-area-inset-left)); padding: 8px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); box-shadow: 0 0 24px rgba(57,255,20,.08); color: var(--text); font-size: 11px; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); }
 .festive-toggle:hover { border-color: var(--accent); box-shadow: 0 0 24px rgba(57,255,20,.14); }
 :root:not([data-theme="dark"]) .festive-snow { opacity: .7; }
 @media (prefers-reduced-motion: reduce) {
-  .brand-splash__logo { animation-duration: .01ms; animation-delay: 0s; }
-  .brand-splash__loader::after { animation: none; transform: scaleX(1); }
+  #festive-pajama-man { animation-duration: .01ms; }
+}
+
+@media (max-width: 420px) {
+  .brand-splash__logo { gap: 9px; }
+  .brand-splash__logo .brand-mark { width: 46px; height: 46px; }
+  .brand-splash__logo .brand-name { font-size: 14px; }
+  #festive-pajama-man { width: 68px; }
 }
 
 .hero { position: relative; display: grid; grid-template-columns: minmax(0,1fr) minmax(340px,.95fr); align-items: center; min-height: min(690px, calc(100svh - 76px)); max-width: 1440px; margin: auto; padding: 76px clamp(24px, 9vw, 140px) 90px; }
