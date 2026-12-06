@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=6.0">
+  <link rel="stylesheet" href="styles.css?v=6.1">
   <link rel="stylesheet" href="voice-assistant.css?v=19">
   <style>
     @keyframes dira-navigation-highlight {
@@ -45,16 +45,40 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
   <script src="supabase-config.js?v=3" defer></script>
-  <script src="app.js?v=9" defer></script>
+  <script src="app.js?v=10" defer></script>
   <script src="tools.js?v=21" defer></script>
   <script src="voice-assistant.js?v=25" defer></script>
 </head>
 <body>
+  <div id="brand-splash" role="status" aria-label="Loading DIRA PULSE TECHNOLOGIES">
+    <div class="brand-splash__logo">
+      <span class="brand-mark" aria-hidden="true">D</span>
+      <span class="brand-name">DIRA PULSE <span>TECHNOLOGIES</span></span>
+    </div>
+    <div class="brand-splash__loader" aria-hidden="true"></div>
+  </div>
+  <script>
+    window.setTimeout(() => {
+      const splash = document.getElementById('brand-splash');
+      if (!splash) return;
+      splash.classList.add('is-hidden');
+      window.setTimeout(() => splash.remove(), 600);
+    }, 2000);
+  </script>
+  <canvas class="festive-snow" id="festive-snow" aria-hidden="true"></canvas>
+  <button class="festive-toggle" id="festive-toggle" type="button" aria-pressed="true">Festive Season: On</button>
   <div class="site-shell">
     <header class="site-header">
+      <div class="site-header__garland" aria-hidden="true"></div>
       <nav class="navbar" aria-label="Main navigation">
         <a class="brand" href="#top" aria-label="DIRA PULSE TECHNOLOGIES home">
-          <span class="brand-mark" aria-hidden="true">D</span>
+          <span class="brand-mark" aria-hidden="true">D
+            <svg class="festive-hat" viewBox="0 0 24 20" aria-hidden="true">
+              <path d="M3 15.5C5.4 8.6 10.1 3.8 17.4 2.2c-.4 4.7 1.1 8.2 4.4 10.5-5.8 1.2-12.1 2.1-18.8 2.8Z" fill="#B63D38"/>
+              <path d="m3 15.5 18.8-2.8 1.2 3.4c-6.4 1.8-13.2 2.8-19.6 2.9l-.4-3.5Z" fill="#FFF8EA"/>
+              <circle cx="18" cy="2.8" r="2" fill="#FFF8EA"/>
+            </svg>
+          </span>
           <span class="brand-name">DIRA PULSE <span>TECHNOLOGIES</span></span>
         </a>
         <div class="nav-links">

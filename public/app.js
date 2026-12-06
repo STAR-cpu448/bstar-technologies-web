@@ -33,6 +33,95 @@ function readCart() {
   }
 }
 
+function initializeFestiveSnow() {
+  const canvas = document.getElementById('festive-snow');
+  const toggle = document.getElementById('festive-toggle');
+  if (!canvas || !toggle) {
+    console.error('Festive snow could not start because its canvas or toggle is missing.');
+    return;
+  }
+
+  const context = canvas.getContext('2d');
+  if (!context) {
+    console.error('Festive snow could not start because a 2D canvas context is unavailable.');
+    return;
+  }
+
+  let enabled = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let animationFrame = null;
+  let width = 0;
+  let height = 0;
+  const flakes = Array.from({ length: 28 }, () => ({
+    x: Math.random() * window.innerWidth,
+    y: Math.random() * window.innerHeight,
+    radius: 1 + Math.random() * 2,
+    speed: .35 + Math.random() * .75,
+    drift: (Math.random() - .5) * .45,
+    phase: Math.random() * Math.PI * 2,
+    gold: Math.random() > .68
+  }));
+
+  function resizeCanvas() {
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+    width = window.innerWidth;
+    height = window.innerHeight;
+    canvas.width = Math.round(width * pixelRatio);
+    canvas.height = Math.round(height * pixelRatio);
+    context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+  }
+
+  function renderSnow() {
+    if (!enabled || document.hidden) {
+      animationFrame = null;
+      return;
+    }
+
+    const isDark = document.documentElement.dataset.theme === 'dark';
+    context.clearRect(0, 0, width, height);
+    flakes.forEach((flake) => {
+      flake.y += flake.speed;
+      flake.x += flake.drift + Math.sin(flake.phase) * .18;
+      flake.phase += .012;
+      if (flake.y > height + flake.radius) {
+        flake.y = -flake.radius;
+        flake.x = Math.random() * width;
+      }
+      if (flake.x < -flake.radius) flake.x = width + flake.radius;
+      if (flake.x > width + flake.radius) flake.x = -flake.radius;
+      context.beginPath();
+      context.arc(flake.x, flake.y, flake.radius, 0, Math.PI * 2);
+      context.fillStyle = flake.gold
+        ? (isDark ? 'rgba(242, 207, 142, .58)' : 'rgba(177, 139, 67, .28)')
+        : (isDark ? 'rgba(255, 255, 255, .52)' : 'rgba(255, 255, 255, .78)');
+      context.fill();
+    });
+
+    animationFrame = window.requestAnimationFrame(renderSnow);
+  }
+
+  function updateSnowState() {
+    toggle.textContent = `Festive Season: ${enabled ? 'On' : 'Off'}`;
+    toggle.setAttribute('aria-pressed', String(enabled));
+    toggle.title = enabled ? 'Pause festive snowfall' : 'Resume festive snowfall';
+    if (enabled && !document.hidden && animationFrame === null) {
+      animationFrame = window.requestAnimationFrame(renderSnow);
+    } else if (!enabled && animationFrame !== null) {
+      window.cancelAnimationFrame(animationFrame);
+      animationFrame = null;
+      context.clearRect(0, 0, width, height);
+    }
+  }
+
+  toggle.addEventListener('click', () => {
+    enabled = !enabled;
+    updateSnowState();
+  });
+  window.addEventListener('resize', resizeCanvas, { passive: true });
+  document.addEventListener('visibilitychange', updateSnowState);
+  resizeCanvas();
+  updateSnowState();
+}
+
 function saveCart() {
   localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
 }
@@ -1347,6 +1436,7 @@ function bindAdminActions() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+  initializeFestiveSnow();
   redirectLegacyQrHash();
   document.getElementById('current-year').textContent = String(new Date().getFullYear());
   document.getElementById('product-search').addEventListener('input', renderProducts);
