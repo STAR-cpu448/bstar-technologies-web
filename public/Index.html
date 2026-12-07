@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=7.7">
+  <link rel="stylesheet" href="styles.css?v=7.8">
   <link rel="stylesheet" href="voice-assistant.css?v=24">
   <style>
     @keyframes dira-navigation-highlight {
@@ -52,40 +52,171 @@
 </head>
 <body>
   <div id="brand-splash" role="status" aria-label="Loading DIRA PULSE TECHNOLOGIES">
+    <canvas id="splash-confetti" aria-hidden="true"></canvas>
     <div class="brand-splash__logo">
       <span class="brand-mark" aria-hidden="true">D</span>
       <span class="brand-name">DIRA PULSE <span>TECHNOLOGIES</span></span>
-      <svg id="festive-pajama-man" viewBox="0 0 96 128" aria-hidden="true" focusable="false">
-        <defs>
-          <clipPath id="pajama-suit-clip">
-            <path d="M33 53Q47 47 61 53L66 82 59 89H35L28 82Z"/>
-            <path d="M34 84H47L44 111H29Z"/>
-            <path d="M48 84H61L67 111H51Z"/>
-          </clipPath>
-        </defs>
-        <path d="M32 57 21 74l7 8 11-15m17-10 14 15-6 9-13-12" fill="none" stroke="#166534" stroke-linecap="round" stroke-linejoin="round" stroke-width="9"/>
-        <path d="M32 57 21 74l7 8m30-25 14 15-6 9" fill="none" stroke="#DC2626" stroke-dasharray="5 9" stroke-linecap="round" stroke-width="3"/>
-        <path d="M33 53Q47 47 61 53L66 82 59 89H35L28 82Z" fill="#166534"/>
-        <path d="M34 84H47L44 111H29Z M48 84H61L67 111H51Z" fill="#166534"/>
-        <g clip-path="url(#pajama-suit-clip)" fill="none" stroke="#DC2626" stroke-width="4">
-          <path d="M25 59h45M25 69h45M25 79h45M26 90h44M27 100h42M27 110h43"/>
+      <svg id="festive-pajama-man" viewBox="0 0 112 136" aria-hidden="true" focusable="false">
+        <g class="pajama-dancer">
+          <ellipse cx="55" cy="128" rx="26" ry="3" fill="#000000" opacity=".12"/>
+          <path d="M38 90 57 91 55 117 43 120 36 115ZM57 91 74 89 76 114 66 120 55 117Z" fill="#B91C1C" stroke="#7F1D1D" stroke-linejoin="round" stroke-width="2"/>
+          <path d="m43 96 12 1m-13 8 12 1m-11 8 10 1m12-17 11-1m-10 9 10-1m-9 9 9-1" fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-width="2"/>
+          <path d="M44 116q6 2 11 0l1 7q-7 4-17 1l-2-3q1-3 7-5Zm22 0q5-2 10-1l5 6q0 3-4 4l-16 1-3-3q2-4 8-7Z" fill="#4B3628" stroke="#2B211B" stroke-linejoin="round" stroke-width="2"/>
+          <path d="M37 62q18-10 37 0l4 31q-21 8-44 0Z" fill="#C62828" stroke="#8E1717" stroke-linejoin="round" stroke-width="2"/>
+          <path d="m41 68 29 22m-31-10 18 14m-8-28 25 19m-4-18-31 25" fill="none" stroke="#F7D58A" stroke-linecap="round" stroke-width="2" opacity=".9"/>
+          <path d="M55 65v27" fill="none" stroke="#FFF4DC" stroke-width="3"/>
+          <circle cx="55" cy="72" r="1.6" fill="#FFE5A8"/>
+          <circle cx="55" cy="81" r="1.6" fill="#FFE5A8"/>
+          <circle cx="55" cy="90" r="1.6" fill="#FFE5A8"/>
+          <path d="M39 64 26 81l8 6 12-13" fill="none" stroke="#B91C1C" stroke-linecap="round" stroke-linejoin="round" stroke-width="10"/>
+          <path d="m28 80 7 5" fill="none" stroke="#FFF4DC" stroke-linecap="round" stroke-width="6"/>
+          <path d="M39 44q1-19 17-19t17 19v4q-3 18-17 19T39 48Z" fill="#F2BD91"/>
+          <path d="M39 44q3 10 9 9 7 6 14 0 6 2 11-9 4 13-1 18-5 9-16 9-12 0-17-10-4-7 0-17Z" fill="#FFF5E8"/>
+          <path d="M46 42q4-3 8 0m7 0q4-3 8 0" fill="none" stroke="#6B341F" stroke-linecap="round" stroke-width="2"/>
+          <path d="M48 46v2m16-2v2" stroke="#422516" stroke-linecap="round" stroke-width="2.5"/>
+          <circle cx="56" cy="50" r="2.5" fill="#D98657"/>
+          <path d="M51 56q5 6 11 0" fill="none" stroke="#8C3027" stroke-linecap="round" stroke-width="2"/>
+          <path d="M43 51q3 2 6 0m15 0q3 2 6 0" fill="none" stroke="#E88778" stroke-linecap="round" stroke-width="2.5"/>
+          <path d="M39 35q-2-19 17-21 12 0 16 15-14-6-29 2Z" fill="#292524"/>
+          <path d="M38 33Q41 12 62 12q-4 9 10 14 5 2 11-2-2 11-17 13-13-7-28-1Z" fill="#C62828" stroke="#8E1717" stroke-linejoin="round" stroke-width="2"/>
+          <path d="M39 32q17-7 41-1l-2 7q-22-5-38 2Z" fill="#FFF5E8"/>
+          <circle cx="81" cy="24" r="6" fill="#FFFFFF"/>
+          <g class="pajama-wave">
+            <path d="M72 64q8-2 12-11l7-12" fill="none" stroke="#B91C1C" stroke-linecap="round" stroke-linejoin="round" stroke-width="11"/>
+            <path d="m80 56 7 4" fill="none" stroke="#FFF4DC" stroke-linecap="round" stroke-width="7"/>
+            <path d="M88 43q-1-6 1-11 1-3 3-1l1 5 2-8q1-3 3 0l-1 8 3-6q2-2 3 1l-3 8q-2 6-7 9Z" fill="#F2BD91" stroke="#D99A70" stroke-linejoin="round" stroke-width="1.5"/>
+          </g>
         </g>
-        <path d="M29 109h15v5H27q-3 0-3-2t5-3Zm23 0h15l5 3q2 2-1 2H51Z" fill="#292524"/>
-        <path d="M37 48h21v11H37z" fill="#E8B894"/>
-        <circle cx="47.5" cy="33" r="16" fill="#E8B894"/>
-        <path d="M33 31q2-18 17-17 10 1 14 13l-4 3q-10-4-18-1l-6 5Z" fill="#292524"/>
-        <circle cx="42" cy="34" r="1.3" fill="#292524"/>
-        <circle cx="53" cy="34" r="1.3" fill="#292524"/>
-        <path d="M43 40q5 4 10 0" fill="none" stroke="#9A3412" stroke-linecap="round" stroke-width="1.5"/>
-        <path d="M30 25Q37 7 61 8q-5 8 7 17-18-3-38 4Z" fill="#DC2626"/>
-        <path d="M30 25q17-7 38 0l-1 7q-20-5-38 1Z" fill="#FFFFFF"/>
-        <circle cx="62" cy="9" r="5" fill="#FFFFFF"/>
       </svg>
     </div>
     <div class="brand-splash__loader" aria-hidden="true"></div>
   </div>
   <script>
+    const splashConfettiCanvas = document.getElementById('splash-confetti');
+    const splashConfettiContext = splashConfettiCanvas?.getContext('2d');
+    let splashConfettiFrame = null;
+    let splashConfettiParticles = [];
+    let splashConfettiWidth = 0;
+    let splashConfettiHeight = 0;
+
+    function resizeSplashConfetti() {
+      const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+      splashConfettiWidth = window.innerWidth;
+      splashConfettiHeight = window.innerHeight;
+      splashConfettiCanvas.width = Math.round(splashConfettiWidth * pixelRatio);
+      splashConfettiCanvas.height = Math.round(splashConfettiHeight * pixelRatio);
+      splashConfettiContext.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+    }
+
+    function renderSplashConfetti() {
+      splashConfettiContext.clearRect(0, 0, splashConfettiWidth, splashConfettiHeight);
+      splashConfettiParticles = splashConfettiParticles.filter((particle) => (
+        particle.life > 0
+        && particle.x > -24
+        && particle.x < splashConfettiWidth + 24
+        && particle.y < splashConfettiHeight + 24
+      ));
+
+      splashConfettiParticles.forEach((particle) => {
+        particle.x += particle.vx;
+        particle.y += particle.vy;
+        particle.vy += particle.gravity;
+        particle.rotation += particle.spin;
+        particle.life -= 1;
+
+        splashConfettiContext.save();
+        splashConfettiContext.translate(particle.x, particle.y);
+        splashConfettiContext.rotate(particle.rotation);
+        splashConfettiContext.globalAlpha = Math.min(1, particle.life / 24);
+        splashConfettiContext.fillStyle = particle.color;
+        if (particle.sparkle) {
+          splashConfettiContext.beginPath();
+          splashConfettiContext.moveTo(0, -particle.size);
+          splashConfettiContext.lineTo(particle.size * .3, -particle.size * .3);
+          splashConfettiContext.lineTo(particle.size, 0);
+          splashConfettiContext.lineTo(particle.size * .3, particle.size * .3);
+          splashConfettiContext.lineTo(0, particle.size);
+          splashConfettiContext.lineTo(-particle.size * .3, particle.size * .3);
+          splashConfettiContext.lineTo(-particle.size, 0);
+          splashConfettiContext.lineTo(-particle.size * .3, -particle.size * .3);
+          splashConfettiContext.closePath();
+          splashConfettiContext.fill();
+        } else {
+          splashConfettiContext.fillRect(
+            -particle.width / 2,
+            -particle.height / 2,
+            particle.width,
+            particle.height,
+          );
+        }
+        splashConfettiContext.restore();
+      });
+
+      if (splashConfettiParticles.length > 0) {
+        splashConfettiFrame = window.requestAnimationFrame(renderSplashConfetti);
+      } else {
+        splashConfettiFrame = null;
+        splashConfettiContext.clearRect(0, 0, splashConfettiWidth, splashConfettiHeight);
+        window.removeEventListener('resize', resizeSplashConfetti);
+      }
+    }
+
+    function startSplashConfetti(character) {
+      if (!splashConfettiCanvas || !splashConfettiContext || !character) {
+        console.error('Splash confetti could not start because its canvas, context, or character is unavailable.');
+        return;
+      }
+
+      resizeSplashConfetti();
+      const characterBounds = character.getBoundingClientRect();
+      const originX = characterBounds.left + characterBounds.width * .52;
+      const originY = characterBounds.top + characterBounds.height * .48;
+      const colors = ['#FFD700', '#22C55E', '#EF4444', '#FFFFFF'];
+      splashConfettiParticles = Array.from({ length: 64 }, () => {
+        const angle = -Math.PI / 2 + (Math.random() - .5) * Math.PI * .9;
+        const speed = 3 + Math.random() * 5;
+        return {
+          x: originX,
+          y: originY,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          gravity: .12 + Math.random() * .08,
+          rotation: Math.random() * Math.PI * 2,
+          spin: (Math.random() - .5) * .22,
+          size: 2 + Math.random() * 3,
+          width: 3 + Math.random() * 5,
+          height: 7 + Math.random() * 9,
+          life: 80 + Math.floor(Math.random() * 40),
+          color: colors[Math.floor(Math.random() * colors.length)],
+          sparkle: Math.random() < .18,
+        };
+      });
+
+      window.addEventListener('resize', resizeSplashConfetti, { passive: true });
+      splashConfettiFrame = window.requestAnimationFrame(renderSplashConfetti);
+    }
+
+    function stopSplashConfetti() {
+      if (splashConfettiFrame !== null) {
+        window.cancelAnimationFrame(splashConfettiFrame);
+        splashConfettiFrame = null;
+      }
+      splashConfettiParticles = [];
+      window.removeEventListener('resize', resizeSplashConfetti);
+      if (splashConfettiContext) {
+        splashConfettiContext.clearRect(0, 0, splashConfettiWidth, splashConfettiHeight);
+      }
+    }
+
     window.setTimeout(() => {
+      const pajama = document.getElementById('festive-pajama-man');
+      if (pajama) {
+        pajama.classList.add('show-pajama');
+        startSplashConfetti(pajama);
+      }
+    }, 1000);
+    window.setTimeout(() => {
+      stopSplashConfetti();
       const splash = document.getElementById('brand-splash');
       if (!splash) return;
       splash.classList.add('is-hidden');
