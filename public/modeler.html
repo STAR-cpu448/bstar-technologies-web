@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#050605">
   <meta name="description" content="Design a universal parametric 3D model with the DIRA PULSE 3D Studio.">
   <title>3D Parametric Modeler — DIRA PULSE TECHNOLOGIES</title>
+  <script src="/payment-info.js?v=1" defer></script>
   <script src="/security-diagnostics.js?v=2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -62,6 +63,9 @@
     .pro-label,.tier-card:has(input[value="pro"]) b{color:#FFD700}
     .tier-card:has(input[value="pro"]):has(input:checked){border-color:#FFD700;background:rgba(255,215,0,.08);box-shadow:inset 0 0 0 1px rgba(255,215,0,.2)}
   </style>
+  <style>
+    .payment-copy-button{padding:4px 8px;border:1px solid var(--line);border-radius:5px;background:transparent;color:inherit;font:inherit;cursor:pointer}
+  </style>
 </head>
 <body>
   <header class="studio-header">
@@ -112,7 +116,7 @@
         <label class="tier-card"><input type="radio" name="tier" value="maker" checked><strong>Maker / Personal</strong><b>KES 50</b><small>One watertight STL export for personal and hobbyist use.</small></label>
         <label class="tier-card"><input type="radio" name="tier" value="pro"><strong>Pro / Commercial</strong><b>KES 300</b><small>One export with commercial manufacturing rights and advanced parameters.</small></label>
       </div>
-      <p class="payment-instructions" id="payment-instructions">Pay <strong>KES 50</strong> to <strong>0794940193</strong> via M-Pesa Send Money. Use the phone number and transaction code from your payment. Exports unlock after admin approval.</p>
+      <p class="payment-instructions" id="payment-instructions">Pay <strong>KES 50</strong> to <strong data-pay-number></strong> (<span data-pay-name></span>) via M-Pesa Send Money. <button class="payment-copy-button" data-copy-number type="button">Copy number</button> Use the phone number and transaction code from your payment. Exports unlock after admin approval.</p>
       <div class="payment-fields">
         <label>Phone number used for payment<input name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="07XX XXX XXX" maxlength="20" required></label>
         <label>M-Pesa transaction code<input name="mpesaCode" type="text" autocomplete="off" autocapitalize="characters" placeholder="e.g. QAB1234567" pattern="[A-Za-z0-9]{8,20}" maxlength="20" required></label>
@@ -446,7 +450,7 @@
       makerNote.textContent = pro
         ? 'Universal Pro engine active: Tune polygon sides, wall thickness, and segment resolution.'
         : 'Maker preview active. Choose Pro to unlock polygon side control and advanced parameters.';
-      instructions.innerHTML = `Pay <strong>KES ${amount}</strong> to <strong>0794940193</strong> via M-Pesa Send Money. Use the phone number and transaction code from your payment. Exports unlock after admin approval.`;
+      instructions.innerHTML = `Pay <strong>KES ${amount}</strong> to <strong data-pay-number>${window.DIRA_PAYMENT.number}</strong> (<span data-pay-name>${window.DIRA_PAYMENT.name}</span>) via M-Pesa Send Money. <button class="payment-copy-button" data-copy-number type="button">Copy number</button> Use the phone number and transaction code from your payment. Exports unlock after admin approval.`;
       confirmButton.textContent = `Verify payment & export — KES ${amount}`;
       try { updateModel(); } catch (error) { paymentStatus.textContent = error.message; }
     }

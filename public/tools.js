@@ -170,6 +170,7 @@
   let studioUndo = [];
   let studioRedo = [];
   let studioDrag = null;
+  let currentPreviewUpdater = null;
 
   const $ = (selector, root = document) => root.querySelector(selector);
   const el = (tag, className, text) => {
@@ -368,17 +369,6 @@
     return '';
   }
 
-  function normalizeKenyanPayerPhone(value) {
-    const digits = value.replace(/\D/g, '');
-    const normalized = digits.startsWith('0') && digits.length === 10
-      ? `254${digits.slice(1)}`
-      : digits.startsWith('254') && digits.length === 12
-        ? digits
-        : '';
-    if (/^254[17]\d{8}$/.test(normalized)) return normalized;
-    return '';
-  }
-
   async function requestToolSubscriptions({ method = 'GET', body, accessToken } = {}) {
     const headers = {};
     if (body) headers['Content-Type'] = 'application/json';
@@ -426,30 +416,37 @@
     return data === true;
   }
 
-  async function requestTool(toolId) {
+  async function requestTool(toolId, onUnlocked, onLocked) {
     if (toolId === 'graphic-design-studio' || toolId === 'dira-image-generator') {
       const assistant = window.DIRAVoiceAssistant;
       if (!assistant?.openImageGenerator) throw new Error('DIRA AI Image Generator is still loading. Please try again.');
       assistant.openImageGenerator();
       return;
     }
+    if (toolId !== 'business-email-transformer' && !onUnlocked) {
+      openTool(toolId);
+      return;
+    }
     pendingToolId = toolId;
     const rememberedPhone = localStorage.getItem(STORAGE_PHONE) || '';
     if (rememberedPhone && toolId !== 'business-email-transformer') {
+      let hasSubscription = false;
       try {
-        if (await activeSubscription(rememberedPhone, toolId)) {
-          openTool(toolId);
-          return;
-        }
+        hasSubscription = await activeSubscription(rememberedPhone, toolId);
       } catch (error) {
         console.error('Tool subscription check failed:', error);
         setPaywallStatus(error.message, 'error');
+      }
+      if (hasSubscription) {
+        if (onUnlocked) await onUnlocked();
+        else openTool(toolId);
+        return;
       }
     }
     $('#tools-paywall-title').textContent = `Unlock ${TITLES.get(toolId)}`;
     const price = PRICES.get(toolId) || FEE;
     $('.tools-paywall-shell .eyebrow').textContent = 'ONE-TIME TOOL ACCESS';
-    $('#tools-paywall-instructions').innerHTML = `Pay KES ${price} to <strong>0794940193</strong> via M-Pesa Send Money. Enter the payer’s M-Pesa mobile number (not the recipient number) and transaction code below. Access is enabled after an administrator verifies your payment.`;
+    $('#tools-paywall-instructions').innerHTML = `Pay KES ${price} to <strong data-pay-number>${window.DIRA_PAYMENT.number}</strong> (<span data-pay-name>${window.DIRA_PAYMENT.name}</span>) via M-Pesa Send Money. <button class="payment-copy-button" data-copy-number type="button">Copy number</button> Enter the payer’s M-Pesa mobile number (not the recipient number) and transaction code below. Access is enabled after an administrator verifies your payment.`;
     $('#tools-paywall-form').elements.phone.value = rememberedPhone;
     $('#tools-paywall-form').querySelector('[type="submit"]').textContent = toolId === 'business-email-transformer'
       ? 'Verify / Unlock'
@@ -457,10 +454,12 @@
     document.body.classList.add('panel-open');
     $('#tools-paywall').showModal();
     $('#tools-paywall-form').elements.phone.focus();
+    onLocked?.();
   }
 
   function openTool(toolId) {
     currentTool = toolId;
+    currentPreviewUpdater = null;
     $('#tools-workspace-title').textContent = TITLES.get(toolId);
     $('#tools-workspace-category').textContent = GROUPS.get(toolId).toUpperCase();
     $('#tools-workspace-description').textContent = DESCRIPTIONS.get(toolId);
@@ -1022,7 +1021,7 @@
       canvas.dataset.cropCanvas = 'true';
       canvas.width = 1;
       canvas.height = 1;
-      content.append(field('Image', file), canvas, el('p', 'tools-output', 'Drag over the image to select the crop area.'), button('Download crop'));
+      content.append(field('Image', file), canvas, el('p', 'tools-output', 'Drag over the image to select the crop area.'), button('Create crop preview'));
       file.addEventListener('change', () => loadCropImage(file.files[0], canvas).catch((error) => setStatus(error.message, 'error')));
       return;
     }
@@ -1059,8 +1058,9 @@
       content.append(
         formGrid(field('Sender', input('text', 'sender', { required: true })), field('Receiver', input('text', 'receiver', { required: true })), field('Subject', input('text', 'subject', { required: true }))),
         field('Letter body', Object.assign(el('textarea'), { name: 'body', rows: 9, required: true })),
-        button('Preview letter'),
       );
+      currentPreviewUpdater = attachDocumentOutput('Letter', letterMarkup, validateRequiredFields);
+      currentPreviewUpdater();
       return;
     }
     if (id === 'vat-calculator') {
@@ -1084,8 +1084,10 @@
       lines.dataset.lines = 'true';
       const controls = el('div', 'tools-actions');
       controls.append(button('Add item', 'add-line', true));
-      content.append(formGrid(field('Document type', kind), field('Business name', business), field('Customer', clientName), field('Include 16% VAT', vat)), lines, controls, button('Preview and print'));
+      content.append(formGrid(field('Document type', kind), field('Business name', business), field('Customer', clientName), field('Include 16% VAT', vat)), lines, controls);
       addInvoiceLine(lines);
+      currentPreviewUpdater = attachDocumentOutput(() => formValue('kind').value === 'receipt' ? 'Receipt' : 'Invoice', invoiceMarkup, validateInvoice);
+      currentPreviewUpdater();
       return;
     }
     if (id === 'mpesa-sheet') {
@@ -1094,7 +1096,9 @@
         field('Payment type', select('kind', [['paybill', 'Paybill'], ['till', 'Buy Goods Till']])),
         field('Paybill / Till number', input('text', 'number', { required: true })),
         field('Account name / number', input('text', 'account')),
-      ), button('Preview and print sheet'));
+      ));
+      currentPreviewUpdater = attachDocumentOutput('M-Pesa Payment Sheet', mpesaMarkup, validateRequiredFields);
+      currentPreviewUpdater();
       return;
     }
     if (id === 'cv-checklist' || id === 'business-checklist') {
@@ -1113,6 +1117,8 @@
       progress.dataset.progress = 'true';
       content.append(list, progress);
       updateChecklistProgress(list);
+      currentPreviewUpdater = attachDocumentOutput(TITLES.get(id), () => checklistMarkup(id), () => {});
+      currentPreviewUpdater();
     }
   }
 
@@ -1167,8 +1173,74 @@
       box.dataset.result = 'true';
     }
     box.replaceChildren();
-    box.textContent = message;
+    const preview = el('div', 'tools-text-preview');
+    preview.append(el('p', '', message), el('span', 'tools-preview-watermark', 'PREVIEW'));
+    box.append(preview);
     setStatus('Completed.', 'success');
+    return box;
+  }
+
+  function createLockedOutputButton(label, deliver, validate = () => {}, onLocked, prepare) {
+    const wrapper = el('div', 'tools-locked-output');
+    const control = button(label, 'locked-output', true);
+    control.addEventListener('click', () => {
+      let prepared;
+      try {
+        validate();
+        prepared = prepare?.();
+      } catch (error) {
+        setStatus(error.message, 'error');
+        return;
+      }
+      control.disabled = true;
+      requestTool(currentTool, async () => {
+        removePreviewWatermarks();
+        await deliver(prepared);
+      }, () => {
+        prepared?.close?.();
+        onLocked?.();
+      }).catch((error) => {
+        prepared?.close?.();
+        console.error('Could not deliver tool output:', error);
+        setStatus(error.message || 'The output could not be delivered.', 'error');
+      }).finally(() => { control.disabled = false; });
+    });
+    wrapper.append(
+      control,
+      el('small', 'tools-output-lock-note', `Preview is free. Pay KES ${PRICES.get(currentTool) || FEE} to download.`),
+    );
+    return wrapper;
+  }
+
+  function removePreviewWatermarks() {
+    $('#tools-workspace-content').querySelectorAll('.tools-preview-watermark,.tools-output-lock-note').forEach((node) => node.remove());
+  }
+
+  function setTextResult(message, filename) {
+    const box = setOutput(message);
+    box.append(createLockedOutputButton('Download result', () => {
+      downloadBlob(new Blob([message], { type: 'text/plain;charset=utf-8' }), filename);
+    }));
+    return box;
+  }
+
+  function appendFileDownloads(box, files) {
+    const downloads = el('div', 'tools-download-list');
+    files.forEach(({ blob, filename }, index) => {
+      downloads.append(createLockedOutputButton(
+        files.length > 1 ? `Download page ${index + 1} JPG` : 'Download result',
+        () => downloadBlob(blob, filename),
+      ));
+    });
+    box.append(downloads);
+  }
+
+  function outputContainer() {
+    let box = $('#tools-workspace-content [data-result="true"]');
+    if (!box) {
+      box = output();
+      box.dataset.result = 'true';
+    }
     return box;
   }
 
@@ -1234,12 +1306,15 @@
       canvas.height = 1;
     }
     const bytes = await outputPdf.save();
-    downloadBlob(new Blob([bytes], { type: 'application/pdf' }), `${file.name.replace(/\.pdf$/i, '')}-compressed.pdf`);
-    setStatus('Compressed PDF downloaded. Page rendering may flatten interactive forms and annotations.', 'success');
+    const blob = new Blob([bytes], { type: 'application/pdf' });
+    const box = setOutput(`${source.numPages} pages · ${formatBytes(file.size)} before → ${formatBytes(blob.size)} after. Page rendering may flatten interactive forms and annotations.`);
+    appendFileDownloads(box, [{ blob, filename: `${file.name.replace(/\.pdf$/i, '')}-compressed.pdf` }]);
+    setStatus('Preview ready. The compressed PDF is available after unlock.', 'success');
   }
 
   async function pdfToJpg(file) {
     const pdf = await loadPdf(file);
+    const outputs = [];
     for (let index = 1; index <= pdf.numPages; index += 1) {
       setStatus(`Rendering page ${index} of ${pdf.numPages}…`);
       const page = await pdf.getPage(index);
@@ -1248,11 +1323,16 @@
       canvas.width = Math.ceil(viewport.width);
       canvas.height = Math.ceil(viewport.height);
       await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
-      downloadBlob(await canvasBlob(canvas, 'image/jpeg', 0.92), `${file.name.replace(/\.pdf$/i, '')}-page-${index}.jpg`);
+      outputs.push({
+        blob: await canvasBlob(canvas, 'image/jpeg', 0.92),
+        filename: `${file.name.replace(/\.pdf$/i, '')}-page-${index}.jpg`,
+      });
       canvas.width = 1;
       canvas.height = 1;
     }
-    setStatus(`${pdf.numPages} JPG page${pdf.numPages === 1 ? '' : 's'} downloaded.`, 'success');
+    const box = setOutput(`${pdf.numPages} page${pdf.numPages === 1 ? '' : 's'} ready as JPG${pdf.numPages === 1 ? '' : 's'}.`);
+    appendFileDownloads(box, outputs);
+    setStatus('Preview ready. Download the JPG pages after unlock.', 'success');
   }
 
   async function imagesToPdf(files) {
@@ -1273,20 +1353,26 @@
       const height = embedded.height * factor;
       page.drawImage(embedded, { x: (page.getWidth() - width) / 2, y: (page.getHeight() - height) / 2, width, height });
     }
-    downloadBlob(new Blob([await pdf.save()], { type: 'application/pdf' }), 'images-a4.pdf');
-    setStatus(`${files.length} image${files.length === 1 ? '' : 's'} added to the A4 PDF.`, 'success');
+    const blob = new Blob([await pdf.save()], { type: 'application/pdf' });
+    const box = setOutput(`${files.length} image${files.length === 1 ? '' : 's'} · ${pdf.getPageCount()} page${pdf.getPageCount() === 1 ? '' : 's'} in the A4 PDF · ${formatBytes(blob.size)}.`);
+    appendFileDownloads(box, [{ blob, filename: 'images-a4.pdf' }]);
+    setStatus('Preview ready. The A4 PDF is available after unlock.', 'success');
   }
 
   async function mergePdfs(files) {
     requireLibraries('pdf');
     const merged = await window.PDFLib.PDFDocument.create();
+    let pageCount = 0;
     for (const file of files) {
       const pdf = await window.PDFLib.PDFDocument.load(await fileBytes(file));
       const pages = await merged.copyPages(pdf, pdf.getPageIndices());
+      pageCount += pages.length;
       pages.forEach((page) => merged.addPage(page));
     }
-    downloadBlob(new Blob([await merged.save()], { type: 'application/pdf' }), 'merged.pdf');
-    setStatus(`${files.length} PDF files merged.`, 'success');
+    const blob = new Blob([await merged.save()], { type: 'application/pdf' });
+    const box = setOutput(`${files.length} PDF files merged · ${pageCount} pages · ${formatBytes(blob.size)}.`);
+    appendFileDownloads(box, [{ blob, filename: 'merged.pdf' }]);
+    setStatus('Preview ready. The merged PDF is available after unlock.', 'success');
   }
 
   function parsePages(value, total) {
@@ -1309,8 +1395,10 @@
     const indexes = parsePages(pagesText, source.getPageCount());
     const split = await window.PDFLib.PDFDocument.create();
     (await split.copyPages(source, indexes)).forEach((page) => split.addPage(page));
-    downloadBlob(new Blob([await split.save()], { type: 'application/pdf' }), `${file.name.replace(/\.pdf$/i, '')}-pages.pdf`);
-    setStatus(`${indexes.length} page${indexes.length === 1 ? '' : 's'} extracted.`, 'success');
+    const blob = new Blob([await split.save()], { type: 'application/pdf' });
+    const box = setOutput(`${indexes.length} page${indexes.length === 1 ? '' : 's'} extracted · ${formatBytes(blob.size)}.`);
+    appendFileDownloads(box, [{ blob, filename: `${file.name.replace(/\.pdf$/i, '')}-pages.pdf` }]);
+    setStatus('Preview ready. The extracted pages are available after unlock.', 'success');
   }
 
   async function makePassportPhoto(file, size, dpi, background) {
@@ -1329,9 +1417,11 @@
     const sx = (image.naturalWidth - cropWidth) / 2;
     const sy = (image.naturalHeight - cropHeight) / 2;
     context.drawImage(image, sx, sy, cropWidth, cropHeight, 0, 0, outputWidth, outputHeight);
-    downloadBlob(await canvasBlob(canvas, 'image/jpeg', 0.95), `passport-${size}-${dpi}dpi.jpg`);
-    addPreview(canvas);
-    setStatus(`${outputWidth} × ${outputHeight} px at ${dpi} DPI. The photo is center-cropped; adjust the source framing before upload if needed.`, 'success');
+    const blob = await canvasBlob(canvas, 'image/jpeg', 0.95);
+    const box = setOutput(`${outputWidth} × ${outputHeight} px · ${dpi} DPI. Center-cropped; adjust the source framing before upload if needed.`);
+    addPreview(canvas, box);
+    appendFileDownloads(box, [{ blob, filename: `passport-${size}-${dpi}dpi.jpg` }]);
+    setStatus('Preview ready. The passport photo is available after unlock.', 'success');
   }
 
   async function compressImage(file, quality) {
@@ -1341,12 +1431,13 @@
     canvas.height = image.naturalHeight;
     canvas.getContext('2d').drawImage(image, 0, 0);
     const blob = await canvasBlob(canvas, 'image/jpeg', quality);
-    downloadBlob(blob, `${file.name.replace(/\.[^.]+$/, '')}-compressed.jpg`);
-    addPreview(canvas);
     const pct = Math.round(100 * blob.size / file.size);
     const targetKb = Number(formValue('targetKb').value);
     const targetMessage = targetKb > 0 ? ` · ${blob.size <= targetKb * 1024 ? 'Within' : 'Above'} the ${targetKb} KB target` : '';
-    setStatus(`${formatBytes(file.size)} → ${formatBytes(blob.size)} (${pct}% of original)${targetMessage}.`, 'success');
+    const box = setOutput(`${formatBytes(file.size)} before → ${formatBytes(blob.size)} after (${pct}% of original)${targetMessage}.`);
+    addPreview(canvas, box);
+    appendFileDownloads(box, [{ blob, filename: `${file.name.replace(/\.[^.]+$/, '')}-compressed.jpg` }]);
+    setStatus('Preview ready. The compressed image is available after unlock.', 'success');
   }
 
   async function resizeImage(file, width, height, type = 'image/png') {
@@ -1360,18 +1451,24 @@
       context.fillRect(0, 0, width, height);
     }
     context.drawImage(image, 0, 0, width, height);
-    downloadBlob(await canvasBlob(canvas, type, 0.92), `converted-${width}x${height}.${type === 'image/png' ? 'png' : type === 'image/webp' ? 'webp' : 'jpg'}`);
-    addPreview(canvas);
-    setStatus(`Saved ${width} × ${height} ${type.replace('image/', '').toUpperCase()} image.`, 'success');
+    const blob = await canvasBlob(canvas, type, 0.92);
+    const ext = type === 'image/png' ? 'png' : type === 'image/webp' ? 'webp' : 'jpg';
+    const box = setOutput(`${width} × ${height} px · ${type.replace('image/', '').toUpperCase()} · ${formatBytes(blob.size)}.`);
+    addPreview(canvas, box);
+    appendFileDownloads(box, [{ blob, filename: `converted-${width}x${height}.${ext}` }]);
+    setStatus('Preview ready. The resized image is available after unlock.', 'success');
   }
 
-  function addPreview(canvas) {
+  function addPreview(canvas, container = outputContainer()) {
     const preview = document.createElement('canvas');
     preview.className = 'tools-preview';
-    preview.width = canvas.width;
-    preview.height = canvas.height;
+    const scale = Math.min(1, 1000 / Math.max(canvas.width, canvas.height));
+    preview.width = Math.max(1, Math.round(canvas.width * scale));
+    preview.height = Math.max(1, Math.round(canvas.height * scale));
     preview.getContext('2d').drawImage(canvas, 0, 0);
-    $('#tools-workspace-content').append(preview);
+    const frame = el('div', 'tools-preview-frame');
+    frame.append(preview, el('span', 'tools-preview-watermark', 'PREVIEW'));
+    container.append(frame);
   }
 
   async function loadCropImage(file, canvas) {
@@ -1433,8 +1530,11 @@
     canvas.width = Math.round(rect.width * scaleX);
     canvas.height = Math.round(rect.height * scaleY);
     canvas.getContext('2d').drawImage(cropState.image, rect.x * scaleX, rect.y * scaleY, canvas.width, canvas.height, 0, 0, canvas.width, canvas.height);
-    downloadBlob(await canvasBlob(canvas, 'image/png'), 'cropped-image.png');
-    setStatus(`Crop saved: ${canvas.width} × ${canvas.height} px.`, 'success');
+    const blob = await canvasBlob(canvas, 'image/png');
+    const box = setOutput(`Crop preview · ${canvas.width} × ${canvas.height} px · ${formatBytes(blob.size)}.`);
+    addPreview(canvas, box);
+    appendFileDownloads(box, [{ blob, filename: 'cropped-image.png' }]);
+    setStatus('Preview ready. The cropped image is available after unlock.', 'success');
   }
 
   function formatBytes(bytes) {
@@ -1474,13 +1574,96 @@
     return { years, months, days, hours, dayCount };
   }
 
-  function printSheet(title, markup) {
-    const printWindow = window.open('', '_blank');
-    if (!printWindow) throw new Error('Allow pop-ups to print or save this document.');
+  function printSheet(title, markup, printWindow) {
+    const targetWindow = printWindow || window.open('', '_blank');
+    if (!targetWindow) throw new Error('Allow pop-ups to print or save this document.');
     const safeTitle = title.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
-    printWindow.document.open();
-    printWindow.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${safeTitle}</title><style>body{margin:0;color:#15171a;font:14px/1.6 Arial,sans-serif}.sheet{width:210mm;min-height:297mm;margin:auto;padding:22mm;box-sizing:border-box}h1,h2{margin:0 0 20px}table{width:100%;border-collapse:collapse;margin:20px 0}th,td{padding:9px;border-bottom:1px solid #ccc;text-align:left}@media print{.sheet{margin:0}}</style></head><body><main class="sheet">${markup}</main><script>window.onload=()=>window.print()<\/script></body></html>`);
-    printWindow.document.close();
+    targetWindow.document.open();
+    targetWindow.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${safeTitle}</title><style>body{margin:0;color:#15171a;font:14px/1.6 Arial,sans-serif}.sheet{width:210mm;min-height:297mm;margin:auto;padding:22mm;box-sizing:border-box}h1,h2{margin:0 0 20px}table{width:100%;border-collapse:collapse;margin:20px 0}th,td{padding:9px;border-bottom:1px solid #ccc;text-align:left}@media print{.sheet{margin:0}}</style></head><body><main class="sheet">${markup}</main><script>window.onload=()=>window.print()<\/script></body></html>`);
+    targetWindow.document.close();
+  }
+
+  function escapeToolHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+  }
+
+  function validateRequiredFields() {
+    for (const control of getForm().querySelectorAll('[required]')) {
+      if (control.type === 'checkbox' ? !control.checked : !control.value.trim()) {
+        throw new Error('Complete all required fields before printing or saving.');
+      }
+    }
+  }
+
+  function attachDocumentOutput(title, getMarkup, validate) {
+    const preview = el('div', 'tools-document-preview');
+    const page = el('div', 'tools-document-page');
+    preview.append(page, el('span', 'tools-preview-watermark', 'PREVIEW'));
+    const refresh = () => {
+      page.innerHTML = getMarkup();
+    };
+    getForm().append(preview, createLockedOutputButton('Print / Save as PDF', (printWindow) => {
+      printSheet(typeof title === 'function' ? title() : title, getMarkup(), printWindow);
+    }, validate, undefined, () => {
+      const printWindow = window.open('', '_blank');
+      if (!printWindow) throw new Error('Allow pop-ups to print or save this document.');
+      return printWindow;
+    }));
+    refresh();
+    return refresh;
+  }
+
+  function letterMarkup() {
+    const sender = escapeToolHtml(formValue('sender').value.trim() || 'Your name');
+    const receiver = escapeToolHtml(formValue('receiver').value.trim() || 'Recipient');
+    const subject = escapeToolHtml(formValue('subject').value.trim() || 'Letter subject');
+    const body = escapeToolHtml(formValue('body').value.trim() || 'Your letter text').replace(/\n/g, '<br>');
+    return `<h1>Letter</h1><p>${sender}<br>${new Date().toLocaleDateString('en-KE')}</p><p>${receiver}</p><h2>RE: ${subject}</h2><p>${body}</p><p>Yours sincerely,<br>${sender}</p>`;
+  }
+
+  function invoiceLines() {
+    return [...getForm().querySelectorAll('.tools-line-item')].map((row) => ({
+      item: row.querySelector('[name="item"]').value.trim(),
+      quantity: Number(row.querySelector('[name="quantity"]').value),
+      price: Number(row.querySelector('[name="price"]').value),
+    }));
+  }
+
+  function validateInvoice() {
+    validateRequiredFields();
+    const lines = invoiceLines();
+    if (!lines.length) throw new Error('Add at least one line item.');
+    if (lines.some((line) => !line.item || !Number.isFinite(line.quantity) || line.quantity < 1 || !Number.isFinite(line.price) || line.price < 0)) {
+      throw new Error('Enter a description, positive quantity, and non-negative price for every item.');
+    }
+  }
+
+  function invoiceMarkup() {
+    const lines = invoiceLines();
+    const subtotal = lines.reduce((sum, line) => sum + (Number.isFinite(line.quantity * line.price) ? line.quantity * line.price : 0), 0);
+    const vat = formValue('vat').checked ? subtotal * 0.16 : 0;
+    const kind = formValue('kind').value;
+    const business = escapeToolHtml(formValue('business').value.trim() || 'Business name');
+    const customer = escapeToolHtml(formValue('customer').value.trim() || 'Customer');
+    const rows = lines.map((line) => `<tr><td>${escapeToolHtml(line.item || 'Item / service')}</td><td>${Number.isFinite(line.quantity) ? line.quantity : 0}</td><td>KES ${formatNumber(Number.isFinite(line.price) ? line.price : 0)}</td><td>KES ${formatNumber((Number.isFinite(line.quantity) && Number.isFinite(line.price)) ? line.quantity * line.price : 0)}</td></tr>`).join('');
+    return `<h1>${kind === 'receipt' ? 'Receipt' : 'Invoice'}</h1><h2>${business}</h2><p>Customer: ${customer}<br>Date: ${new Date().toLocaleDateString('en-KE')}</p><table><thead><tr><th>Item</th><th>Qty</th><th>Unit price</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table><p>Subtotal: KES ${formatNumber(subtotal)}<br>VAT (16%): KES ${formatNumber(vat)}<br><strong>Total: KES ${formatNumber(subtotal + vat)}</strong></p>`;
+  }
+
+  function mpesaMarkup() {
+    const business = escapeToolHtml(formValue('business').value.trim() || 'Business name');
+    const kind = formValue('kind').value;
+    const number = escapeToolHtml(formValue('number').value.trim() || 'Paybill / Till number');
+    const account = escapeToolHtml(formValue('account').value.trim());
+    return `<h1>${business}</h1><h2>PAY WITH M-PESA</h2><p><strong>${kind === 'paybill' ? 'PAYBILL' : 'BUY GOODS TILL'}</strong><br>${number}</p>${account ? `<p>Account: ${account}</p>` : ''}<p>1. Open M-Pesa on your phone.<br>2. Choose ${kind === 'paybill' ? 'Lipa na M-Pesa → Paybill' : 'Lipa na M-Pesa → Buy Goods and Services'}.<br>3. Enter the number shown above${account ? ' and the account number' : ''}.<br>4. Enter the amount and confirm the business name.</p><p>Always confirm the displayed business name before entering your PIN.</p>`;
+  }
+
+  function checklistMarkup(id) {
+    const list = getForm().querySelector(`[data-checklist="${id}"]`);
+    const items = CHECKLISTS[id].map((item, index) => {
+      const checked = Boolean(list?.querySelector(`[data-check-index="${index}"]`)?.checked);
+      return `<li>${checked ? '&#9745;' : '&#9744;'} ${escapeToolHtml(item)}</li>`;
+    }).join('');
+    return `<h1>${escapeToolHtml(TITLES.get(id))}</h1><ul class="tools-print-checklist">${items}</ul>`;
   }
 
   function addInvoiceLine(container) {
@@ -1494,28 +1677,6 @@
     remove.setAttribute('aria-label', 'Remove item');
     row.append(field('Description', item), field('Qty', quantity), field('KES each', price), remove);
     container.append(row);
-  }
-
-  function invoicePreview() {
-    const lines = [...getForm().querySelectorAll('.tools-line-item')].map((row) => {
-      const item = row.querySelector('[name="item"]').value.trim();
-      const quantity = Number(row.querySelector('[name="quantity"]').value);
-      const price = Number(row.querySelector('[name="price"]').value);
-      if (!item || quantity < 1 || price < 0) throw new Error('Enter a description, positive quantity, and non-negative price for every item.');
-      return { item, quantity, price, total: quantity * price };
-    });
-    if (!lines.length) throw new Error('Add at least one line item.');
-    const subtotal = lines.reduce((sum, line) => sum + line.total, 0);
-    const vat = formValue('vat').checked ? subtotal * 0.16 : 0;
-    const total = subtotal + vat;
-    const kind = formValue('kind').value;
-    const business = formValue('business').value.trim();
-    const customer = formValue('customer').value.trim();
-    const escaped = (text) => text.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
-    const rows = lines.map((line) => `<tr><td>${escaped(line.item)}</td><td>${line.quantity}</td><td>KES ${formatNumber(line.price)}</td><td>KES ${formatNumber(line.total)}</td></tr>`).join('');
-    const markup = `<h1>${kind === 'receipt' ? 'Receipt' : 'Invoice'}</h1><h2>${escaped(business)}</h2><p>Customer: ${escaped(customer)}<br>Date: ${new Date().toLocaleDateString('en-KE')}</p><table><thead><tr><th>Item</th><th>Qty</th><th>Unit price</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table><p>Subtotal: KES ${formatNumber(subtotal)}<br>VAT (16%): KES ${formatNumber(vat)}<br><strong>Total: KES ${formatNumber(total)}</strong></p>`;
-    printSheet(`${kind} - ${business}`, markup);
-    setStatus(`${kind === 'receipt' ? 'Receipt' : 'Invoice'} opened for printing.`, 'success');
   }
 
   function runCurrentTool() {
@@ -1539,9 +1700,10 @@
         const type = formValue('format').value;
         return canvasBlob(canvas, type, 0.92).then((blob) => {
           const ext = type === 'image/jpeg' ? 'jpg' : type.split('/')[1];
-          downloadBlob(blob, `${file.name.replace(/\.[^.]+$/, '')}.${ext}`);
-          addPreview(canvas);
-          setStatus(`Converted to ${ext.toUpperCase()}.`, 'success');
+          const box = setOutput(`${canvas.width} × ${canvas.height} px · ${ext.toUpperCase()} · ${formatBytes(blob.size)}.`);
+          addPreview(canvas, box);
+          appendFileDownloads(box, [{ blob, filename: `${file.name.replace(/\.[^.]+$/, '')}.${ext}` }]);
+          setStatus('Preview ready. The converted image is available after unlock.', 'success');
         });
       });
     }
@@ -1550,13 +1712,7 @@
       const phone = normalizePhone(formValue('phone').value);
       if (!phone) throw new Error('Enter a phone number with a valid country code.');
       const url = `https://wa.me/${phone}${formValue('message').value.trim() ? `?text=${encodeURIComponent(formValue('message').value.trim())}` : ''}`;
-      const box = setOutput(url);
-      const anchor = el('a', '', 'Open WhatsApp link');
-      anchor.href = url;
-      anchor.dataset.copyUrl = 'true';
-      anchor.target = '_blank';
-      anchor.rel = 'noopener noreferrer';
-      box.append(anchor, button('Copy link', 'copy-link', true));
+      setTextResult(url, 'whatsapp-link.txt');
       return;
     }
     if (id === 'qr-generator') {
@@ -1566,16 +1722,29 @@
       $('[data-output="true"]')?.remove();
       const wrap = el('div', 'tools-output');
       wrap.dataset.output = 'true';
+      wrap.dataset.result = 'true';
       const target = el('div');
-      wrap.append(target, button('Download QR PNG', 'download-qr', true));
+      const frame = el('div', 'tools-preview-frame');
+      frame.append(target, el('span', 'tools-preview-watermark', 'PREVIEW'));
+      wrap.append(frame, createLockedOutputButton('Download QR PNG', async () => {
+        const qr = target.querySelector('canvas, img');
+        if (qr instanceof HTMLCanvasElement) {
+          const blob = await new Promise((resolve, reject) => qr.toBlob((result) => result ? resolve(result) : reject(new Error('The browser could not export the QR image.'))));
+          downloadBlob(blob, 'qr-code.png');
+        } else if (qr?.src) {
+          const response = await fetch(qr.src);
+          if (!response.ok) throw new Error(`Could not download QR code: HTTP ${response.status}.`);
+          downloadBlob(await response.blob(), 'qr-code.png');
+        } else throw new Error('The QR image is not ready yet.');
+      }));
       form.append(wrap);
       new window.QRCode(target, { text, width: 260, height: 260, colorDark: '#080b12', colorLight: '#ffffff', correctLevel: window.QRCode.CorrectLevel.H });
-      setStatus('QR code generated in your browser.', 'success');
+      setStatus('QR preview ready. Download after unlock.', 'success');
       return;
     }
     if (id === 'age-calculator') {
       const age = calculateAge(formValue('birthdate').value);
-      setOutput(`${age.years} years, ${age.months} months, ${age.days} days · ${formatNumber(age.hours)} hours lived · Next birthday in ${age.dayCount} days.`);
+      setTextResult(`${age.years} years, ${age.months} months, ${age.days} days · ${formatNumber(age.hours)} hours lived · Next birthday in ${age.dayCount} days.`, 'age-calculation.txt');
       return;
     }
     if (id === 'file-size') {
@@ -1584,17 +1753,7 @@
       const from = formValue('from').value;
       const to = formValue('to').value;
       if (!Number.isFinite(amount) || amount < 0) throw new Error('Enter a valid non-negative size.');
-      setOutput(`${formatNumber(amount)} ${from} = ${formatNumber(amount * 1024 ** (powers[from] - powers[to]))} ${to} (1 KB = 1024 B).`);
-      return;
-    }
-    if (id === 'letter-maker') {
-      const sender = formValue('sender').value.trim();
-      const receiver = formValue('receiver').value.trim();
-      const subject = formValue('subject').value.trim();
-      const body = formValue('body').value.trim();
-      const escapeHtml = (text) => text.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
-      printSheet(subject, `<p>${escapeHtml(sender)}<br>${new Date().toLocaleDateString('en-KE')}</p><p>${escapeHtml(receiver)}</p><h2>RE: ${escapeHtml(subject)}</h2><p>${escapeHtml(body).replace(/\n/g, '<br>')}</p><p>Yours sincerely,<br>${escapeHtml(sender)}</p>`);
-      setStatus('Letter opened in a print-ready A4 window.', 'success');
+      setTextResult(`${formatNumber(amount)} ${from} = ${formatNumber(amount * 1024 ** (powers[from] - powers[to]))} ${to} (1 KB = 1024 B).`, 'file-size-conversion.txt');
       return;
     }
     if (id === 'vat-calculator') {
@@ -1604,7 +1763,7 @@
       const net = inclusive ? amount / 1.16 : amount;
       const vat = inclusive ? amount - net : amount * 0.16;
       const total = inclusive ? amount : amount + vat;
-      setOutput(`Net amount: KES ${formatNumber(net)} · VAT (16%): KES ${formatNumber(vat)} · ${inclusive ? 'VAT-inclusive' : 'Total'}: KES ${formatNumber(total)}.`);
+      setTextResult(`Net amount: KES ${formatNumber(net)} · VAT (16%): KES ${formatNumber(vat)} · ${inclusive ? 'VAT-inclusive' : 'Total'}: KES ${formatNumber(total)}.`, 'vat-calculation.txt');
       return;
     }
     if (id === 'percentage-calculator') {
@@ -1612,21 +1771,10 @@
       const rate = Number(formValue('rate').value) / 100;
       const mode = formValue('mode').value;
       if (base < 0 || rate < 0 || !Number.isFinite(base * rate)) throw new Error('Enter valid non-negative values.');
-      if (mode === 'discount') setOutput(`Discount: KES ${formatNumber(base * rate)} · Sale price: KES ${formatNumber(base * (1 - rate))}.`);
-      else if (mode === 'markup') setOutput(`Markup: KES ${formatNumber(base * rate)} · Selling price: KES ${formatNumber(base * (1 + rate))}.`);
+      if (mode === 'discount') setTextResult(`Discount: KES ${formatNumber(base * rate)} · Sale price: KES ${formatNumber(base * (1 - rate))}.`, 'percentage-calculation.txt');
+      else if (mode === 'markup') setTextResult(`Markup: KES ${formatNumber(base * rate)} · Selling price: KES ${formatNumber(base * (1 + rate))}.`, 'percentage-calculation.txt');
       else if (rate >= 1) throw new Error('Profit margin must be less than 100%.');
-      else setOutput(`Selling price for a ${formatNumber(rate * 100)}% margin: KES ${formatNumber(base / (1 - rate))} · Profit: KES ${formatNumber(base / (1 - rate) - base)}.`);
-      return;
-    }
-    if (id === 'invoice-maker') return invoicePreview();
-    if (id === 'mpesa-sheet') {
-      const business = formValue('business').value.trim();
-      const kind = formValue('kind').value;
-      const number = formValue('number').value.trim();
-      const account = formValue('account').value.trim();
-      const escapeHtml = (text) => text.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
-      printSheet('M-Pesa payment instructions', `<h1>${escapeHtml(business)}</h1><h2>PAY WITH M-PESA</h2><p><strong>${kind === 'paybill' ? 'PAYBILL' : 'BUY GOODS TILL'}</strong><br>${escapeHtml(number)}</p>${account ? `<p>Account: ${escapeHtml(account)}</p>` : ''}<p>1. Open M-Pesa on your phone.<br>2. Choose ${kind === 'paybill' ? 'Lipa na M-Pesa → Paybill' : 'Lipa na M-Pesa → Buy Goods and Services'}.<br>3. Enter the number shown above${account ? ' and the account number' : ''}.<br>4. Enter the amount and confirm the business name.</p><p>Always confirm the displayed business name before entering your PIN.</p>`);
-      setStatus('M-Pesa payment sheet opened for printing.', 'success');
+      else setTextResult(`Selling price for a ${formatNumber(rate * 100)}% margin: KES ${formatNumber(base / (1 - rate))} · Profit: KES ${formatNumber(base / (1 - rate) - base)}.`, 'percentage-calculation.txt');
       return;
     }
   }
@@ -1684,17 +1832,12 @@
         });
       } else if (action === 'add-line') {
         addInvoiceLine($('[data-lines]'));
+        currentPreviewUpdater?.();
       } else if (action === 'remove-line') {
         const rows = [...getForm().querySelectorAll('.tools-line-item')];
         if (rows.length <= 1) throw new Error('Keep at least one item row.');
         event.target.closest('.tools-line-item').remove();
-      } else if (action === 'copy-link') {
-        if (!navigator.clipboard?.writeText) throw new Error('Clipboard access is unavailable. Copy the displayed link manually.');
-        navigator.clipboard.writeText($('[data-copy-url]').href).then(() => setStatus('Link copied to clipboard.', 'success')).catch(() => setStatus('Clipboard access failed. Copy the displayed link manually.', 'error'));
-      } else if (action === 'download-qr') {
-        const qr = $('[data-output] canvas, [data-output] img');
-        if (qr instanceof HTMLCanvasElement) qr.toBlob((blob) => { if (blob) downloadBlob(blob, 'qr-code.png'); else setStatus('The browser could not export the QR image.', 'error'); });
-        else if (qr?.src) fetch(qr.src).then((response) => response.blob()).then((blob) => downloadBlob(blob, 'qr-code.png')).catch((error) => setStatus(`Could not download QR code: ${error.message}`, 'error'));
+        currentPreviewUpdater?.();
       }
     } catch (error) {
       setStatus(error.message, 'error');
@@ -1751,15 +1894,17 @@
     event.preventDefault();
     if (!pendingToolId) return;
     const form = event.currentTarget;
-    const phone = normalizeKenyanPayerPhone(form.elements.phone.value);
-    const code = form.elements.mpesaCode.value.trim().toUpperCase();
-    if (phone === '254794940193') {
-      setPaywallStatus('0794940193 is the DIRA PULSE recipient number. Enter the payer’s own M-Pesa mobile number instead.', 'error');
+    const validation = window.DIRAPaymentValidation;
+    const phone = validation.normalizeKenyanPayerPhone(form.elements.phone.value);
+    const code = validation.normalizeMpesaCode(form.elements.mpesaCode.value);
+    form.elements.mpesaCode.value = code;
+    if (validation.isRecipientPhone(phone, window.DIRA_PAYMENT.number)) {
+      setPaywallStatus(validation.recipientPhoneErrorMessage(window.DIRA_PAYMENT.number), 'error');
       form.elements.phone.focus();
       return;
     }
-    if (!phone) { setPaywallStatus('Enter a valid Kenyan mobile number, such as 07XX XXX XXX, 01XX XXX XXX, 2547… or +2541….', 'error'); form.elements.phone.focus(); return; }
-    if (!/^[A-Z0-9]{8,20}$/.test(code)) { setPaywallStatus('Enter a valid M-Pesa transaction code (8–20 letters or numbers).', 'error'); return; }
+    if (!phone) { setPaywallStatus(validation.phoneErrorMessage, 'error'); form.elements.phone.focus(); return; }
+    if (!validation.isValidMpesaCode(code)) { setPaywallStatus(validation.codeErrorMessage, 'error'); return; }
     const submit = form.querySelector('[type="submit"]');
     submit.disabled = true;
     try {
@@ -1923,7 +2068,9 @@
     });
     $('#tools').addEventListener('click', (event) => {
       const card = event.target.closest('[data-tool-id]');
-      if (card) requestTool(card.dataset.toolId).catch((error) => {
+      if (!card) return;
+      const toolId = card.dataset.toolId;
+      requestTool(toolId).catch((error) => {
         console.error('Could not open tool:', error);
         setPaywallStatus(error.message, 'error');
         if (!$('#tools-paywall').open) $('#tools-paywall').showModal();
@@ -1931,6 +2078,9 @@
     });
     $('#tools-paywall-form').addEventListener('submit', submitPaywall);
     $('#tools-workspace-content').addEventListener('click', handleWorkspaceClick);
+    ['input', 'change'].forEach((eventName) => {
+      $('#tools-workspace-content').addEventListener(eventName, () => currentPreviewUpdater?.());
+    });
     $('#tools-workspace-content').addEventListener('change', (event) => {
       if (event.target.matches('[data-check-index]')) saveChecklist(event.target.closest('[data-checklist]'));
     });

@@ -4,7 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#050605">
-  <meta name="description" content="Explore practical digital tools, creative and 3D services, and transparent Kenyan online support from DIRA PULSE TECHNOLOGIES.">
+  <meta name="description" content="Passport photos, PDFs, invoices, QR codes and 3D, with clear prices. Pay with M-Pesa and get results in minutes.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="canonical" href="https://bstartechnologies-da1fe.web.app/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="DIRA PULSE TECHNOLOGIES — Everyday digital tools for Kenya">
+  <meta property="og:description" content="Passport photos, PDFs, invoices, QR codes and 3D, with clear prices. Pay with M-Pesa and get results in minutes.">
+  <meta property="og:image" content="https://bstartechnologies-da1fe.web.app/og-image.svg">
   <title>DIRA PULSE TECHNOLOGIES — Digital services for Kenya</title>
   <script>
     (() => {
@@ -24,8 +30,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=7.8">
-  <link rel="stylesheet" href="voice-assistant.css?v=24">
+  <link rel="stylesheet" href="styles.css?v=8.4">
+  <link rel="stylesheet" href="voice-assistant.css?v=26">
   <style>
     @keyframes dira-navigation-highlight {
       0% { outline-color: rgba(34, 197, 94, 0.8); outline-offset: 0; box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.24); }
@@ -41,14 +47,15 @@
       .dira-navigation-highlight { animation: none; }
     }
   </style>
-  <script src="https://unpkg.com/pdf-lib/dist/pdf-lib.min.js" defer></script>
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
   <script src="supabase-config.js?v=3" defer></script>
-  <script src="app.js?v=11" defer></script>
-  <script src="tools.js?v=22" defer></script>
+  <script src="payment-info.js?v=2" defer></script>
+  <script src="app.js?v=13" defer></script>
+  <script src="tools.js?v=25" defer></script>
   <script src="service-platform.js?v=2" defer></script>
-  <script src="voice-assistant.js?v=25" defer></script>
+  <script src="voice-assistant.js?v=27" defer></script>
 </head>
 <body>
   <div id="brand-splash" role="status" aria-label="Loading DIRA PULSE TECHNOLOGIES">
@@ -92,6 +99,19 @@
     <div class="brand-splash__loader" aria-hidden="true"></div>
   </div>
   <script>
+    const splashElement = document.getElementById('brand-splash');
+    let showSplash = true;
+    try {
+      if (window.sessionStorage.getItem('dira-splash-shown') === 'true') {
+        splashElement?.remove();
+        showSplash = false;
+      } else {
+        window.sessionStorage.setItem('dira-splash-shown', 'true');
+      }
+    } catch (error) {
+      console.warn('Could not read the splash session preference:', error);
+    }
+
     const splashConfettiCanvas = document.getElementById('splash-confetti');
     const splashConfettiContext = splashConfettiCanvas?.getContext('2d');
     let splashConfettiFrame = null;
@@ -208,20 +228,22 @@
       }
     }
 
-    window.setTimeout(() => {
-      const pajama = document.getElementById('festive-pajama-man');
-      if (pajama) {
-        pajama.classList.add('show-pajama');
-        startSplashConfetti(pajama);
-      }
-    }, 1000);
-    window.setTimeout(() => {
-      stopSplashConfetti();
-      const splash = document.getElementById('brand-splash');
-      if (!splash) return;
-      splash.classList.add('is-hidden');
-      window.setTimeout(() => splash.remove(), 600);
-    }, 3000);
+    if (showSplash) {
+      window.setTimeout(() => {
+        const pajama = document.getElementById('festive-pajama-man');
+        if (pajama) {
+          pajama.classList.add('show-pajama');
+          startSplashConfetti(pajama);
+        }
+      }, 400);
+      window.setTimeout(() => {
+        stopSplashConfetti();
+        const splash = document.getElementById('brand-splash');
+        if (!splash) return;
+        splash.classList.add('is-hidden');
+        window.setTimeout(() => splash.remove(), 600);
+      }, 1500);
+    }
   </script>
   <canvas class="festive-snow" id="festive-snow" aria-hidden="true"></canvas>
   <button class="festive-toggle" id="festive-toggle" type="button" aria-pressed="true">Festive Season: On</button>
@@ -261,7 +283,7 @@
           <div class="nav-links">
             <a href="#services">Services</a>
             <a href="#free-tools">Free tools</a>
-            <a class="nav-tools-link" href="#tools">Digital Tools</a>
+            <a class="nav-tools-link" href="#free-tools">Digital Tools</a>
             <a href="#shop">Shop</a>
             <a href="#faq">FAQs</a>
           </div>
@@ -290,14 +312,14 @@
               </span>
               <span class="hero-emblem-name">DIRA PULSE TECHNOLOGIES</span>
             </div>
-            <h1 id="hero-title">The Power and<br><span class="hero-gold">Gold Standard</span><br>of Innovation</h1>
-            <p class="hero-rotation-line">For <span class="hero-highlight" id="hero-highlight">everyday services.</span></p>
+            <h1 id="hero-title">Digital tools<br><span class="hero-gold">and electronics</span><br>for Kenya</h1>
+            <p class="hero-rotation-line" hidden>For <span class="hero-highlight" id="hero-highlight">everyday services.</span></p>
           </div>
-          <p>From practical paperwork and business payments to creative, 3D and web projects — explore clear pricing, useful tools and online support across Kenya.</p>
+          <p>Passport photos, PDFs, invoices and QR codes from KES 10, plus audio, TVs and home electronics at clear prices. Pay with M-Pesa.</p>
           <div class="hero-actions">
-            <a class="button button-primary" href="#services">Browse services <span aria-hidden="true">↗</span></a>
-            <a class="button button-hero-secondary" href="https://wa.me/254742562742?text=Hi%20DIRA%20PULSE%2C%20I%27d%20like%20help%20choosing%20a%20service." target="_blank" rel="noopener noreferrer">Chat on WhatsApp <span aria-hidden="true">↗</span></a>
-            <a class="button button-hero-studio" href="/modeler.html">Open 3D Studio <span aria-hidden="true">✦</span></a>
+            <a class="button button-primary" href="#services">Browse tools <span aria-hidden="true">↗</span></a>
+            <a class="button button-hero-secondary" href="#shop">Shop electronics <span aria-hidden="true">↗</span></a>
+            <a class="button button-hero-studio" href="https://wa.me/254742562742?text=Hi%20DIRA%20PULSE%2C%20I%27d%20like%20help%20choosing%20a%20service." target="_blank" rel="noopener noreferrer">Chat on WhatsApp <span aria-hidden="true">↗</span></a>
           </div>
           <div class="hero-proof"><span class="proof-stars" aria-hidden="true">✦</span><span>Clear next steps. No made-up reviews.</span></div>
         </div>
@@ -307,8 +329,8 @@
           <div class="hero-product">
             <div class="device-screen"><div class="screen-camera"></div><div class="screen-shine"></div></div>
             <div class="device-side"></div>
-            <div class="floating-chip chip-top"><span>✦</span> New arrivals</div>
-            <div class="floating-chip chip-bottom"><span class="chip-signal"></span> Stay connected</div>
+            <div class="floating-chip chip-top"><span>✦</span> Tools from KES 10</div>
+            <div class="floating-chip chip-bottom"><span class="chip-signal"></span> Pay with M-Pesa</div>
           </div>
           <span class="hero-spark spark-one">✳</span><span class="hero-spark spark-two">✧</span>
         </div>
@@ -331,63 +353,21 @@
           <p class="services-intro">Find a tool, check the price, or ask us about a custom project. Prices shown are in Kenyan shillings; custom work is quoted before you commit.</p>
         </div>
         <div class="services-controls">
-          <label class="search-box services-search">
+          <label class="search-box services-search" hidden>
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>
             <input id="service-search" type="search" placeholder="Search services" aria-label="Search services">
           </label>
-          <div class="services-filter-list" role="group" aria-label="Filter services">
+          <div class="services-filter-list" role="group" aria-label="Filter services" hidden>
             <button type="button" class="service-filter is-active" data-service-filter="all" aria-pressed="true">All</button>
-            <button type="button" class="service-filter" data-service-filter="everyday" aria-pressed="false">Everyday &amp; Govt</button>
             <button type="button" class="service-filter" data-service-filter="business" aria-pressed="false">Business &amp; Payments</button>
             <button type="button" class="service-filter" data-service-filter="design" aria-pressed="false">Design &amp; 3D</button>
             <button type="button" class="service-filter" data-service-filter="web" aria-pressed="false">Web &amp; AI</button>
-            <button type="button" class="service-filter" data-service-filter="free" aria-pressed="false">Free Tools</button>
+            <button type="button" class="service-filter" data-service-filter="tools" aria-pressed="false">Digital Tools</button>
+            <button type="button" class="service-filter" data-service-filter="shop" aria-pressed="false">Shop</button>
           </div>
         </div>
         <p class="service-results" id="service-results" role="status" aria-live="polite"></p>
         <div class="service-grid" id="service-grid">
-          <article class="service-card" data-service-card data-service-category="everyday" data-service-search="passport photo id photo everyday government">
-            <span class="service-card-kicker">EVERYDAY &amp; GOVT</span>
-            <h3>Passport Photo Maker</h3>
-            <p>Prepare a passport-style photo in your browser. Check the destination’s current photo requirements before submitting.</p>
-            <p class="service-price">KES 10 <span>one-time tool access</span></p>
-            <div class="service-card-actions"><button type="button" class="service-open-button" data-platform-tool="passport-photo">Open tool</button><a class="service-inquiry" data-service-inquiry href="https://wa.me/254742562742" target="_blank" rel="noopener noreferrer">Ask on WhatsApp</a></div>
-          </article>
-          <article class="service-card" data-service-card data-service-category="everyday" data-service-search="pdf compress documents files everyday government">
-            <span class="service-card-kicker">EVERYDAY &amp; GOVT</span>
-            <h3>PDF &amp; Document Tools</h3>
-            <p>Compress, merge and prepare common documents with browser-based utilities.</p>
-            <p class="service-price">From KES 10 <span>per tool</span></p>
-            <div class="service-card-actions"><button type="button" class="service-open-button" data-platform-tool="compress-pdf">Open PDF tools</button><a class="service-inquiry" data-service-inquiry href="https://wa.me/254742562742" target="_blank" rel="noopener noreferrer">Ask on WhatsApp</a></div>
-          </article>
-          <article class="service-card" data-service-card data-service-category="everyday" data-service-search="letter cv checklist forms everyday government">
-            <span class="service-card-kicker">EVERYDAY &amp; GOVT</span>
-            <h3>Print-ready Letters</h3>
-            <p>Compose and print a professional A4 letter with a clear, browser-based template.</p>
-            <p class="service-price">From KES 10 <span>per tool</span></p>
-            <div class="service-card-actions"><button type="button" class="service-open-button" data-platform-tool="letter-maker">Open letter maker</button><a class="service-inquiry" data-service-inquiry href="https://wa.me/254742562742" target="_blank" rel="noopener noreferrer">Ask on WhatsApp</a></div>
-          </article>
-          <article class="service-card" data-service-card data-service-category="business" data-service-search="invoice receipt business payments">
-            <span class="service-card-kicker">BUSINESS &amp; PAYMENTS</span>
-            <h3>Invoice &amp; Receipt Maker</h3>
-            <p>Prepare a straightforward business invoice for printing or sharing.</p>
-            <p class="service-price">KES 10 <span>one-time tool access</span></p>
-            <div class="service-card-actions"><button type="button" class="service-open-button" data-platform-tool="invoice-maker">Open tool</button><a class="service-inquiry" data-service-inquiry href="https://wa.me/254742562742" target="_blank" rel="noopener noreferrer">Ask on WhatsApp</a></div>
-          </article>
-          <article class="service-card" data-service-card data-service-category="business" data-service-search="mpesa payment sheet paybill till business payments">
-            <span class="service-card-kicker">BUSINESS &amp; PAYMENTS</span>
-            <h3>M-Pesa Payment Sheet</h3>
-            <p>Make clear, print-ready Paybill or Buy Goods instructions for your customers.</p>
-            <p class="service-price">KES 10 <span>one-time tool access</span></p>
-            <div class="service-card-actions"><button type="button" class="service-open-button" data-platform-tool="mpesa-sheet">Open tool</button><a class="service-inquiry" data-service-inquiry href="https://wa.me/254742562742" target="_blank" rel="noopener noreferrer">Ask on WhatsApp</a></div>
-          </article>
-          <article class="service-card" data-service-card data-service-category="business" data-service-search="business email transformer writing payments">
-            <span class="service-card-kicker">BUSINESS &amp; PAYMENTS</span>
-            <h3>Business Email Transformer</h3>
-            <p>Turn rough notes into a polished professional email with the DIRA assistant.</p>
-            <p class="service-price">KES 50 <span>one-time tool access</span></p>
-            <div class="service-card-actions"><button type="button" class="service-open-button" data-platform-tool="business-email-transformer">Open tool</button><a class="service-inquiry" data-service-inquiry href="https://wa.me/254742562742" target="_blank" rel="noopener noreferrer">Ask on WhatsApp</a></div>
-          </article>
           <article class="service-card" data-service-card data-service-category="business" data-service-search="dynamic image qr codes monthly payments">
             <span class="service-card-kicker">BUSINESS &amp; PAYMENTS</span>
             <h3>Dynamic Image QR</h3>
@@ -402,13 +382,6 @@
             <p class="service-price">KES 50 / 300 <span>Maker / Pro access</span></p>
             <div class="service-card-actions"><a class="service-open-button service-link-button" href="/modeler.html">Open 3D Studio</a><a class="service-inquiry" data-service-inquiry href="https://wa.me/254742562742" target="_blank" rel="noopener noreferrer">Ask on WhatsApp</a></div>
           </article>
-          <article class="service-card" data-service-card data-service-category="web" data-service-search="ai image generator creative web design">
-            <span class="service-card-kicker">WEB &amp; AI</span>
-            <h3>DIRA AI Image Generator</h3>
-            <p>Generate images with a daily free allowance, or ask about the monthly Pro plan.</p>
-            <p class="service-price">Free tier <span>5/day · Pro KES 700/month</span></p>
-            <div class="service-card-actions"><button type="button" class="service-open-button" data-platform-tool="dira-image-generator">Open AI tool</button><a class="service-inquiry" data-service-inquiry href="https://wa.me/254742562742" target="_blank" rel="noopener noreferrer">Ask about Pro</a></div>
-          </article>
           <article class="service-card" data-service-card data-service-category="web" data-service-search="website web app digital presence development">
             <span class="service-card-kicker">WEB &amp; AI</span>
             <h3>Web &amp; Digital Presence</h3>
@@ -416,33 +389,17 @@
             <p class="service-price">Custom quote <span>no upfront commitment</span></p>
             <div class="service-card-actions"><a class="service-open-button service-link-button" data-service-inquiry href="https://wa.me/254742562742" target="_blank" rel="noopener noreferrer">Discuss a project</a></div>
           </article>
-          <article class="service-card service-card-free" data-service-card data-service-category="free" data-service-search="whatsapp link generator message free tools">
-            <span class="service-card-kicker">FREE TOOLS</span>
-            <h3>WhatsApp Link Generator</h3>
-            <p>Create a click-to-chat link with a Kenyan phone number and optional message.</p>
-            <p class="service-price">Free <span>runs in your browser</span></p>
-            <div class="service-card-actions"><a class="service-open-button service-link-button" href="#free-whatsapp">Use free tool</a></div>
+          <article class="service-card" data-service-card data-service-category="tools" data-service-search="digital tools pdf image invoice letters">
+            <span class="service-card-kicker">DIGITAL TOOLS</span>
+            <h3>Digital Tools</h3>
+            <p>Compress, merge and convert PDFs and images, make invoices, letters and more. From KES 10.</p>
+            <div class="service-card-actions"><a class="service-open-button service-link-button" href="#tools">Explore Digital Tools</a></div>
           </article>
-          <article class="service-card service-card-free" data-service-card data-service-category="free" data-service-search="qr code generator free tools">
-            <span class="service-card-kicker">FREE TOOLS</span>
-            <h3>QR Code Generator</h3>
-            <p>Create a downloadable QR code from text or a URL without sending it to our server.</p>
-            <p class="service-price">Free <span>runs in your browser</span></p>
-            <div class="service-card-actions"><a class="service-open-button service-link-button" href="#free-qr">Use free tool</a></div>
-          </article>
-          <article class="service-card service-card-free" data-service-card data-service-category="free" data-service-search="age date calculator birthday free tools">
-            <span class="service-card-kicker">FREE TOOLS</span>
-            <h3>Age &amp; Date Calculator</h3>
-            <p>Calculate age in years, months and days, plus the time until the next birthday.</p>
-            <p class="service-price">Free <span>runs in your browser</span></p>
-            <div class="service-card-actions"><a class="service-open-button service-link-button" href="#free-age">Use free tool</a></div>
-          </article>
-          <article class="service-card service-card-free" data-service-card data-service-category="free" data-service-search="percentage discount calculator money free tools">
-            <span class="service-card-kicker">FREE TOOLS</span>
-            <h3>Quick Discount Calculator</h3>
-            <p>Work out a discount amount and the resulting price instantly.</p>
-            <p class="service-price">Free <span>runs in your browser</span></p>
-            <div class="service-card-actions"><a class="service-open-button service-link-button" href="#free-discount">Use free tool</a></div>
+          <article class="service-card" data-service-card data-service-category="shop" data-service-search="shop electronics audio tv home">
+            <span class="service-card-kicker">SHOP</span>
+            <h3>Shop electronics</h3>
+            <p>Audio, TVs and home electronics at clear prices.</p>
+            <div class="service-card-actions"><a class="service-open-button service-link-button" href="#shop">Browse electronics</a></div>
           </article>
         </div>
         <p class="service-action-status" id="service-action-status" role="status" aria-live="polite"></p>
@@ -580,6 +537,7 @@
         <div class="product-grid" id="product-grid" aria-live="polite">
           <div class="loading-card"><span class="loader"></span><p>Finding your next favorite…</p></div>
         </div>
+        <button class="button button-secondary" id="product-load-more" type="button" hidden>Load more</button>
         <div class="store-message" id="store-message" role="status" hidden></div>
       </section>
 
@@ -590,7 +548,10 @@
             <h2 id="dynamic-qr-title">Dynamic Image QR Codes<span class="heading-period">.</span></h2>
             <p class="dynamic-qr-tagline">Turn any menu, flyer, poster, or card into an active QR code.</p>
           </div>
-          <span class="dynamic-qr-price">KES 99 / month <small>— Send to M-Pesa: 0794940193</small></span>
+          <div class="dynamic-qr-payment-summary">
+            <span class="dynamic-qr-price">KES 99 / month</span>
+            <p class="tools-paywall-instructions dynamic-qr-payment-instructions">Pay KES 99 to <strong><span data-pay-number></span></strong> (<span data-pay-name></span>) via M-Pesa Send Money. Then enter the payer's M-Pesa mobile number (not the recipient number) and transaction code below. Access is enabled after an administrator verifies your payment. <button class="payment-copy-button" data-copy-number type="button">Copy number</button></p>
+          </div>
         </div>
         <div class="dynamic-qr-card">
           <form class="dynamic-qr-form" id="dynamic-qr-form" novalidate>
@@ -614,12 +575,13 @@
               </div>
             </div>
             <p class="qr-file-feedback" id="qr-file-feedback" role="status" aria-live="polite" hidden></p>
-            <label class="qr-phone-label" for="qr-customer-phone">Customer Phone Number</label>
-            <input class="qr-phone-input" id="qr-customer-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="07XX XXX XXX" maxlength="20" required>
-            <label class="qr-phone-label" for="qr-mpesa-code">M-Pesa Confirmation Code</label>
-            <input class="qr-phone-input" id="qr-mpesa-code" name="mpesaCode" type="text" autocomplete="off" placeholder="e.g. TKB8..." maxlength="20" pattern="[A-Za-z0-9]{8,20}" required>
+            <label class="qr-phone-label tools-paywall-phone-label" for="qr-customer-phone">Payer's M-Pesa mobile number</label>
+            <input class="qr-phone-input" id="qr-customer-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+254 7XX XXX XXX or 07XX XXX XXX" maxlength="20" required>
+            <small class="tools-paywall-phone-note">Enter the number that sent the payment—not the DIRA PULSE recipient number. Kenyan 07… and 01… numbers are accepted.</small>
+            <label class="qr-phone-label tools-paywall-phone-label" for="qr-mpesa-code">M-Pesa transaction code</label>
+            <input class="qr-phone-input" id="qr-mpesa-code" name="mpesaCode" type="text" autocomplete="off" placeholder="e.g. QGH7ABC123" maxlength="20" pattern="[A-Za-z0-9]{8,20}" required>
             <p class="qr-form-note">Your hosted image and QR link are created after submission. The link becomes viewable after payment approval.</p>
-            <button class="button button-primary qr-generate-button" id="qr-generate-button" type="submit">Create Dynamic Image QR (KES 99)</button>
+            <button class="button button-primary qr-generate-button" id="qr-generate-button" type="submit">Submit for approval (KES 99)</button>
             <p class="qr-status" id="qr-status" role="status" aria-live="polite" hidden></p>
           </form>
         </div>
@@ -681,7 +643,7 @@
           <p class="footer-independent">Independent provider. Not affiliated with government agencies.</p>
         </div>
         <div class="footer-column"><h2>Explore</h2><a href="#services">Services</a><a href="#free-tools">Free tools</a><a href="#tools">Digital utilities</a><a href="#shop">Shop</a></div>
-        <div class="footer-column"><h2>Help</h2><a href="#how-it-works">How it works</a><a href="#guides">Guides</a><a href="#faq">FAQs</a><a href="#reviews">Reviews</a></div>
+        <div class="footer-column"><h2>Help</h2><a href="#how-it-works">How it works</a><a href="#guides">Guides</a><a href="#faq">FAQs</a><a href="#reviews">Reviews</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="/refunds.html">Refunds</a></div>
         <div class="footer-column"><h2>Contact</h2><a href="https://wa.me/254742562742?text=Hi%20DIRA%20PULSE%2C%20I%27d%20like%20to%20make%20an%20enquiry." target="_blank" rel="noopener noreferrer">WhatsApp us</a><a href="/modeler.html">3D Studio</a><a href="#dynamic-qr">Dynamic Image QR</a></div>
       </div>
       <div class="footer-bottom"><span>© <span id="current-year"></span> DIRA PULSE TECHNOLOGIES</span><span>Never share your M-Pesa PIN, passwords or one-time codes.</span></div>
@@ -702,7 +664,7 @@
         <h1 id="qr-viewer-title">Your shared image</h1>
         <p class="qr-viewer-message" id="qr-viewer-message" role="status" aria-live="polite">Loading your image…</p>
         <img class="qr-viewer-image" id="qr-viewer-image" alt="Image shared with this dynamic QR code" hidden>
-        <a class="button button-primary qr-viewer-contact" id="qr-viewer-contact" href="https://wa.me/254742562742" target="_blank" rel="noopener noreferrer" hidden>Pay KES 99 via WhatsApp to Activate</a>
+        <a class="button button-primary qr-viewer-contact" id="qr-viewer-contact" href="https://wa.me/254742562742" target="_blank" rel="noopener noreferrer" hidden>Pay KES 99 to <strong data-pay-number></strong> (<span data-pay-name></span>) via M-Pesa, then contact us to activate</a>
       </div>
     </div>
   </div>
@@ -720,7 +682,7 @@
         <p class="qr-success-code" id="qr-success-code"></p>
         <div class="qr-pending-state" id="qr-pending-state">
           <span class="qr-pending-loader" aria-hidden="true"></span>
-          <p>Your request has been received. Once payment to 0794940193 is confirmed by admin, your QR code will unlock and appear right here automatically.</p>
+          <p>Your request has been received. Once payment to <strong data-pay-number></strong> (<span data-pay-name></span>) is confirmed by admin, your QR code will unlock and appear right here automatically. <button class="payment-copy-button" data-copy-number type="button">Copy number</button></p>
           <p class="qr-approval-message" id="qr-approval-message" role="status" aria-live="polite">Checking payment approval…</p>
         </div>
         <div class="qr-active-state" id="qr-active-state" hidden>
@@ -762,10 +724,10 @@
         <div><p class="eyebrow">ONE-TIME TOOL ACCESS</p><h2 id="tools-paywall-title">Unlock this tool</h2></div>
         <button class="icon-button" id="tools-paywall-close" type="button" aria-label="Close payment window">×</button>
       </header>
-      <p class="tools-paywall-instructions" id="tools-paywall-instructions">Send KES 10 via M-Pesa to <strong>0794940193</strong>. Enter the payer’s mobile number and M-Pesa code below.</p>
+      <p class="tools-paywall-instructions" id="tools-paywall-instructions">Send KES 10 via M-Pesa to <strong data-pay-number></strong> (<span data-pay-name></span>). <button class="payment-copy-button" data-copy-number type="button">Copy number</button> Enter the payer’s mobile number and M-Pesa code below.</p>
       <label class="tools-paywall-phone-label">Payer’s M-Pesa mobile number
         <input name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+254 7XX XXX XXX or 07XX XXX XXX" required maxlength="20">
-        <small class="tools-paywall-phone-note">Enter the number that sent the payment—not the DIRA PULSE recipient number, 0794940193. Kenyan 07… and 01… numbers are accepted.</small>
+        <small class="tools-paywall-phone-note">Enter the number that sent the payment—not the DIRA PULSE recipient number. Kenyan 07… and 01… numbers are accepted.</small>
       </label>
       <label>M-Pesa transaction code<input name="mpesaCode" type="text" autocomplete="off" required maxlength="20" pattern="[A-Za-z0-9]{8,20}" placeholder="e.g. QGH7ABC123"></label>
       <p class="tools-status" id="tools-paywall-status" role="status" aria-live="polite" hidden></p>

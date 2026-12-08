@@ -129,7 +129,7 @@
             </select>
             <div class="voice-assistant-pro-gate" data-va-pro-gate hidden>
               <strong>Pro access · KES 700/month</strong>
-              <p>Pay KES 700 per month via M-Pesa Send Money to 0794940193. Enter the payer phone and M-Pesa confirmation code below. Pro starts for one month after admin approval in tool_subscriptions.</p>
+              <p>Pay KES 700 per month via M-Pesa Send Money to <strong data-pay-number></strong> (<span data-pay-name></span>). <button class="payment-copy-button" data-copy-number type="button">Copy number</button> Enter the payer phone and M-Pesa confirmation code below. Pro starts for one month after admin approval in tool_subscriptions.</p>
               <label class="voice-assistant-image-label" for="voice-assistant-pro-phone">Payer phone number</label>
               <input id="voice-assistant-pro-phone" class="voice-assistant-image-input" data-va-pro-phone type="tel" inputmode="tel" autocomplete="tel" placeholder="07XX XXX XXX">
               <label class="voice-assistant-image-label" for="voice-assistant-pro-code">M-Pesa transaction code</label>
@@ -171,6 +171,12 @@
         </span>
         <span class="voice-assistant-launcher-label"><span aria-hidden="true">✦</span> Ask DIRA</span>
       </button>`;
+    root.querySelectorAll('[data-pay-number]').forEach((element) => {
+      element.textContent = window.DIRA_PAYMENT.number;
+    });
+    root.querySelectorAll('[data-pay-name]').forEach((element) => {
+      element.textContent = window.DIRA_PAYMENT.name;
+    });
     document.body.append(root);
     return root;
   }
@@ -589,7 +595,7 @@
       return 'DIRA PULSE TECHNOLOGIES helps people find everyday technology, devices, and accessories, with practical digital tools on this site.';
     }
     if (/image generator|generate image|ai image|image prompt/.test(query)) {
-      return 'Open DIRA AI Image Generator from the featured tool card. Base includes 5 images per day per IP; Pro costs KES 700/month for up to 60 images per approved phone after M-Pesa payment to 0794940193 and admin approval. Your prompt is sent after trimming surrounding whitespace only.';
+      return `Open DIRA AI Image Generator from the featured tool card. Base includes 5 images per day per IP; Pro costs KES 700/month for up to 60 images per approved phone after M-Pesa payment to ${window.DIRA_PAYMENT.number} (${window.DIRA_PAYMENT.name}) and admin approval. Your prompt is sent after trimming surrounding whitespace only.`;
     }
     if (/tool|pdf|image|invoice|calculator|email/.test(query)) {
       return 'Browse Digital Tools to find browser-based PDF, image, business, money, and everyday utilities. Select a tool card to open it; any access price and approval steps are shown in the existing flow.';
@@ -1114,8 +1120,8 @@
       setImageStatus('Enter a valid Kenyan payer number: +254…, 254…, 07… or 01….', 'error');
       return;
     }
-    if (phone === '254794940193') {
-      setImageStatus('Use the payer’s number, not DIRA PULSE recipient number 0794940193.', 'error');
+    if (phone === window.DIRA_PAYMENT.number.replace(/^0/, '254')) {
+      setImageStatus(`Use the payer’s number, not DIRA PULSE recipient number ${window.DIRA_PAYMENT.number}.`, 'error');
       return;
     }
     if (!/^[A-Z0-9]{8,20}$/.test(code)) {

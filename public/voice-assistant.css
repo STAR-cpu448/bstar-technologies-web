@@ -1828,3 +1828,17 @@
 :root:not([data-theme="dark"]) .voice-assistant-image-plan {
   color: #166534;
 }
+
+@media (max-width: 700px) {
+  .voice-assistant-launcher {
+    right: auto;
+    left: max(12px, env(safe-area-inset-left));
+    width: 52px;
+    min-height: 52px;
+    padding: 0;
+  }
+
+  .voice-assistant-launcher-label {
+    display: none;
+  }
+}

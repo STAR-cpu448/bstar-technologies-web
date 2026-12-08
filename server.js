@@ -93,7 +93,7 @@ const DIRA_IMAGE_ASPECT_SIZES = new Map([
   ['4:5', '1024x1280'],
   ['16:9', '1536x864'],
 ]);
-const publicFiles = new Set(['Index.html', 'app.js', 'tools.js', 'service-platform.js', 'styles.css', 'supabase-config.js', 'modeler.html', 'voice-assistant.js', 'voice-assistant.css', 'security-diagnostics.js']);
+const publicFiles = new Set(['Index.html', 'app.js', 'tools.js', 'service-platform.js', 'styles.css', 'supabase-config.js', 'modeler.html', 'voice-assistant.js', 'voice-assistant.css', 'security-diagnostics.js', 'payment-info.js', 'favicon.svg', 'og-image.svg', 'privacy.html', 'terms.html', 'refunds.html']);
 const contentTypes = new Map([
   ['.css', 'text/css; charset=utf-8'],
   ['.html', 'text/html; charset=utf-8'],

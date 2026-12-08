@@ -18,6 +18,7 @@ let adminQrCodes = [];
 let products = [];
 let categories = [];
 let activeCategory = 'all';
+let visibleProductCount = 24;
 let cart = readCart();
 
 const currency = window.BSTAR_CONFIG?.currency || 'KES';
@@ -410,20 +411,26 @@ async function createDynamicQr(event) {
   if (qrSubmitting) return;
   const form = event.currentTarget;
   const file = selectedQrImage();
-  const phone = form.elements.phone.value.trim();
-  const cleanPhone = qrPhoneForWhatsApp(phone);
-  const mpesaCode = form.elements.mpesaCode.value.trim().toUpperCase();
+  const validation = window.DIRAPaymentValidation;
+  const cleanPhone = validation.normalizeKenyanPayerPhone(form.elements.phone.value);
+  const mpesaCode = validation.normalizeMpesaCode(form.elements.mpesaCode.value);
+  form.elements.mpesaCode.value = mpesaCode;
   if (!file) {
     if (!form.elements.image.files.length) setQrStatus('Choose an image to continue.', 'error');
     return;
   }
-  if (!/^\+?[0-9][0-9 ()-]{6,18}[0-9]$/.test(phone) || cleanPhone.length < 9 || cleanPhone.length > 15) {
-    setQrStatus('Enter a valid customer phone number.', 'error');
+  if (validation.isRecipientPhone(cleanPhone, window.DIRA_PAYMENT.number)) {
+    setQrStatus(validation.recipientPhoneErrorMessage(window.DIRA_PAYMENT.number), 'error');
     form.elements.phone.focus();
     return;
   }
-  if (!/^[A-Z0-9]{8,20}$/.test(mpesaCode)) {
-    setQrStatus('Enter a valid M-Pesa confirmation code (8–20 letters or numbers).', 'error');
+  if (!cleanPhone) {
+    setQrStatus(validation.phoneErrorMessage, 'error');
+    form.elements.phone.focus();
+    return;
+  }
+  if (!validation.isValidMpesaCode(mpesaCode)) {
+    setQrStatus(validation.codeErrorMessage, 'error');
     form.elements.mpesaCode.focus();
     return;
   }
@@ -686,8 +693,10 @@ function makeElement(tag, className, text) {
   return element;
 }
 
-function renderProducts() {
+function renderProducts(resetVisibleCount = true) {
+  if (resetVisibleCount) visibleProductCount = 24;
   const grid = document.getElementById('product-grid');
+  const loadMoreButton = document.getElementById('product-load-more');
   const query = document.getElementById('product-search').value.trim().toLocaleLowerCase();
   const filtered = products.filter((product) => {
     if (!product.is_active || product.categories?.is_active === false) return false;
@@ -699,6 +708,7 @@ function renderProducts() {
   document.getElementById('results-count').textContent = `${filtered.length} ${filtered.length === 1 ? 'item' : 'items'}`;
   grid.replaceChildren();
   if (!filtered.length) {
+    loadMoreButton.hidden = true;
     const empty = makeElement('div', 'empty-state');
     empty.append(makeElement('h3', '', products.length ? 'No matches just yet' : 'The collection is getting ready'));
     empty.append(makeElement('p', '', products.length ? 'Try another search or category.' : 'Check back soon or contact us for help finding what you need.'));
@@ -706,7 +716,7 @@ function renderProducts() {
     return;
   }
 
-  filtered.forEach((product) => {
+  filtered.slice(0, visibleProductCount).forEach((product) => {
     const card = makeElement('article', 'product-card');
     const visual = makeElement('div', 'product-visual');
     const imageUrl = publicImageUrl(product.image_path);
@@ -744,6 +754,7 @@ function renderProducts() {
     card.append(visual, details);
     grid.append(card);
   });
+  loadMoreButton.hidden = filtered.length <= visibleProductCount;
 }
 
 function renderCategories() {
@@ -1440,6 +1451,18 @@ document.addEventListener('DOMContentLoaded', () => {
   redirectLegacyQrHash();
   document.getElementById('current-year').textContent = String(new Date().getFullYear());
   document.getElementById('product-search').addEventListener('input', renderProducts);
+  document.getElementById('product-load-more').addEventListener('click', () => {
+    visibleProductCount += 24;
+    renderProducts(false);
+  });
+  const digitalToolsLink = document.querySelector('.nav-tools-link');
+  const digitalToolsSection = document.getElementById('free-tools');
+  if (digitalToolsLink && digitalToolsSection && 'IntersectionObserver' in window) {
+    const navigationObserver = new IntersectionObserver(([entry]) => {
+      digitalToolsLink.classList.toggle('is-active', entry.isIntersecting);
+    }, { rootMargin: '-25% 0px -65% 0px' });
+    navigationObserver.observe(digitalToolsSection);
+  }
   document.getElementById('open-cart').addEventListener('click', openCart);
   document.getElementById('close-cart').addEventListener('click', closeCart);
   document.getElementById('continue-shopping').addEventListener('click', closeCart);

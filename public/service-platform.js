@@ -47,8 +47,7 @@
     for (const link of $$('[data-service-inquiry]')) {
       const card = link.closest('[data-service-card]');
       const service = $('h3', card)?.textContent.trim() || 'a DIRA PULSE service';
-      const category = $('.service-card-kicker', card)?.textContent.trim();
-      const message = `Hi DIRA PULSE, I'm interested in ${service}${category ? ` (${category})` : ''}. Please share the next steps and any applicable pricing.`;
+      const message = `Hi DIRA PULSE, I'd like help with: ${service}`;
       link.href = `https://wa.me/254742562742?text=${encodeURIComponent(message)}`;
     }
 
