@@ -1842,3 +1842,43 @@
     display: none;
   }
 }
+
+.voice-assistant-panel {
+  max-height: min(760px, calc(var(--va-visual-viewport-height, 100dvh) - 48px));
+  min-height: min(400px, calc(var(--va-visual-viewport-height, 100dvh) - 48px));
+}
+
+.voice-assistant-widget.is-image-generator-mode .voice-assistant-panel {
+  max-height: min(680px, calc(var(--va-visual-viewport-height, 100dvh) - 48px));
+  min-height: min(320px, calc(var(--va-visual-viewport-height, 100dvh) - 48px));
+}
+
+.voice-assistant-widget.is-image-generator-mode .voice-assistant-image-content {
+  height: 0;
+}
+
+.voice-assistant-widget.is-keyboard-open .voice-assistant-panel {
+  top: calc(var(--va-visual-viewport-top, 0px) + max(8px, env(safe-area-inset-top, 0px)));
+  bottom: auto;
+  max-height: calc(var(--va-visual-viewport-height, 100dvh) - 24px);
+  min-height: min(400px, calc(var(--va-visual-viewport-height, 100dvh) - 24px));
+}
+
+.voice-assistant-widget.is-keyboard-open.is-image-generator-mode .voice-assistant-panel {
+  max-height: calc(var(--va-visual-viewport-height, 100dvh) - 24px);
+  min-height: min(320px, calc(var(--va-visual-viewport-height, 100dvh) - 24px));
+}
+
+.voice-assistant-widget.is-keyboard-open .voice-assistant-device-note,
+.voice-assistant-widget.is-keyboard-open .voice-assistant-shortcuts {
+  display: none;
+}
+
+.voice-assistant-widget.is-keyboard-open .voice-assistant-messages {
+  min-height: 0;
+}
+
+.voice-assistant-widget.is-keyboard-open .voice-assistant-form textarea {
+  min-height: 42px;
+  max-height: 72px;
+}

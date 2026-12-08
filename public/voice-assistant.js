@@ -38,7 +38,9 @@
   const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || false;
   const PANEL_TRANSITION_MS = prefersReducedMotion ? 0 : 320;
   const RECOGNITION_HANDOFF_MS = 150;
-  const RECOGNITION_WATCHDOG_MS = 8000;
+  const RECOGNITION_WATCHDOG_MS = 20000;
+  const ASSISTANT_API_TIMEOUT_MS = 60000;
+  const IMAGE_API_TIMEOUT_MS = 90000;
   let root;
   let recognition;
   let recognitionHandoffTimer;
@@ -51,9 +53,10 @@
   let navigationHighlightTimer;
   let highlightedNavigationTarget;
   let listening = false;
+  let activeSpeechUtterance;
   let submitVoiceTranscript = false;
   let finalTranscript = '';
-  let voiceEnabled = Boolean(window.speechSynthesis && window.SpeechSynthesisUtterance);
+  let voiceEnabled = false;
   let selectedImageTier = 'base';
   let imageProApproved = false;
   let imageProAccessRequest = 0;
@@ -282,6 +285,7 @@
       root.classList.remove('is-energized');
     }, PANEL_TRANSITION_MS);
     root.classList.remove('is-image-generator-mode');
+    root.classList.remove('is-keyboard-open');
     $('[data-va-brand-title]').textContent = 'DIRA Assistant';
     $('[data-va-brand-subtitle]').textContent = 'Voice and text help';
     $('[data-va-image-studio]').open = false;
@@ -291,6 +295,18 @@
     focusTarget.focus();
     window.dispatchEvent(new CustomEvent('dira-assistant-close'));
     syncPageScrollLock();
+  }
+
+  function syncAssistantViewport() {
+    if (!root) return;
+    const viewport = window.visualViewport;
+    const viewportHeight = Math.round(viewport?.height || window.innerHeight);
+    const viewportTop = Math.round(viewport?.offsetTop || 0);
+    root.style.setProperty('--va-visual-viewport-height', `${viewportHeight}px`);
+    root.style.setProperty('--va-visual-viewport-top', `${viewportTop}px`);
+    const focusedInput = root.contains(document.activeElement) && isTypingTarget(document.activeElement);
+    const keyboardOpen = Boolean(viewport && focusedInput && window.innerHeight - viewportHeight > 100);
+    root.classList.toggle('is-keyboard-open', keyboardOpen);
   }
 
   function syncPageScrollLock() {
@@ -565,8 +581,7 @@
   async function runCommand(message) {
     const query = normalize(message);
     if (/^(?:stop|stop speaking|be quiet)$/.test(query)) {
-      window.speechSynthesis?.cancel();
-      $('[data-va-action="stop-speaking"]').disabled = true;
+      cancelSpeechOutput();
       return 'Stopped speaking.';
     }
     if (/^(?:mute|mute voice|turn voice off|voice off)$/.test(query)) {
@@ -574,7 +589,7 @@
       return 'Voice responses are off. Text responses will continue.';
     }
     if (/^(?:unmute|turn voice on|voice on)$/.test(query)) {
-      setVoiceEnabled(true);
+      setVoiceEnabled(true, true);
       return voiceEnabled ? 'Voice responses are on.' : 'Spoken responses are not supported in this browser.';
     }
     if (/^(?:copy|copy the|copy my)?\s*(?:assistant|page|website)?\s*(?:link|url)$/.test(query)
@@ -627,17 +642,35 @@
   async function requestBackendAnswer(message) {
     const endpoint = resolveEndpoint();
     if (!endpoint) return null;
-    const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 12000);
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    const timeout = controller
+      ? window.setTimeout(() => controller.abort(), ASSISTANT_API_TIMEOUT_MS)
+      : undefined;
+    let response;
+    let body;
     try {
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message, source: 'dira-voice-assistant' }),
-        signal: controller.signal,
-      });
-      if (!response.ok) throw new Error(`Assistant service returned HTTP ${response.status}.`);
-      const body = await response.text();
+      try {
+        response = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message, source: 'dira-voice-assistant' }),
+          ...(controller ? { signal: controller.signal } : {}),
+        });
+        body = await response.text();
+      } catch (error) {
+        const requestError = error.name === 'AbortError'
+          ? new Error('The assistant request timed out after 60 seconds. The backend may be waking up; wait briefly, then tap Send to retry.')
+          : new Error(`Could not reach the assistant backend. Check your connection and that its CORS settings allow ${window.location.origin}. You can tap Send to retry.`);
+        requestError.code = error.name === 'AbortError' ? 'assistant_timeout' : 'assistant_unreachable';
+        throw requestError;
+      }
+
+      if (!response.ok) {
+        const wakeHint = [502, 503, 504].includes(response.status)
+          ? ' The backend may be waking up; wait 30–60 seconds, then tap Send to retry.'
+          : ' Check your connection, then tap Send to retry.';
+        throw new Error(`Assistant service returned HTTP ${response.status}.${wakeHint}`);
+      }
       let payload;
       try {
         payload = JSON.parse(body);
@@ -645,14 +678,44 @@
         payload = { answer: body };
       }
       const answer = payload.answer || payload.response || payload.message || payload.text;
-      if (typeof answer !== 'string' || !answer.trim()) throw new Error('Assistant service returned no answer.');
+      if (typeof answer !== 'string' || !answer.trim()) throw new Error('Assistant service returned no answer. Tap Send to retry.');
       return answer.trim();
     } finally {
-      window.clearTimeout(timeout);
+      if (timeout !== undefined) window.clearTimeout(timeout);
     }
   }
 
-  function setVoiceEnabled(enabled) {
+  function setSpeakingState(isSpeaking) {
+    const control = $('[data-va-action="stop-speaking"]');
+    control.disabled = !isSpeaking;
+    control.setAttribute('aria-pressed', String(isSpeaking));
+    root.classList.toggle('is-speaking', isSpeaking);
+  }
+
+  function cancelSpeechOutput() {
+    try {
+      window.speechSynthesis?.cancel();
+    } catch (error) {
+      console.warn('Speech output could not be cancelled:', error);
+    }
+    activeSpeechUtterance = null;
+    if (root) setSpeakingState(false);
+  }
+
+  function primeSpeechSynthesis() {
+    try {
+      window.speechSynthesis.cancel();
+      const unlockUtterance = new window.SpeechSynthesisUtterance(' ');
+      unlockUtterance.volume = 0;
+      window.speechSynthesis.speak(unlockUtterance);
+      window.speechSynthesis.resume?.();
+    } catch (error) {
+      console.warn('Speech output could not be enabled from this browser gesture:', error);
+      setStatus('Voice is on, but this browser did not unlock audio. Tap Voice On again or use text replies.', 'notice');
+    }
+  }
+
+  function setVoiceEnabled(enabled, fromUserGesture = false) {
     const supported = Boolean(window.speechSynthesis && window.SpeechSynthesisUtterance);
     voiceEnabled = Boolean(enabled && supported);
     const control = $('[data-va-action="toggle-voice"]');
@@ -660,27 +723,46 @@
     control.title = supported ? '' : 'Spoken responses are not supported in this browser.';
     control.textContent = voiceEnabled ? 'Voice On' : 'Voice Off';
     control.setAttribute('aria-pressed', String(voiceEnabled));
-    if (!voiceEnabled) window.speechSynthesis?.cancel();
+    if (!voiceEnabled) cancelSpeechOutput();
+    else if (fromUserGesture) primeSpeechSynthesis();
   }
 
   function speak(text) {
     if (!voiceEnabled) return;
-    window.speechSynthesis.cancel();
+    cancelSpeechOutput();
     const utterance = new window.SpeechSynthesisUtterance(text);
+    activeSpeechUtterance = utterance;
     utterance.lang = document.documentElement.lang || 'en';
-    utterance.onstart = () => { $('[data-va-action="stop-speaking"]').disabled = false; };
-    utterance.onend = () => { $('[data-va-action="stop-speaking"]').disabled = true; };
+    setSpeakingState(true);
+    utterance.onstart = () => {
+      if (activeSpeechUtterance === utterance) setSpeakingState(true);
+    };
+    utterance.onend = () => {
+      if (activeSpeechUtterance !== utterance) return;
+      activeSpeechUtterance = null;
+      setSpeakingState(false);
+    };
     utterance.onerror = (event) => {
-      $('[data-va-action="stop-speaking"]').disabled = true;
+      if (activeSpeechUtterance !== utterance) return;
+      activeSpeechUtterance = null;
+      setSpeakingState(false);
       if (event.error === 'canceled' || event.error === 'interrupted') return;
       setStatus('Text is available; spoken output could not start.', 'error');
     };
-    window.speechSynthesis.speak(utterance);
+    try {
+      window.speechSynthesis.speak(utterance);
+    } catch (error) {
+      activeSpeechUtterance = null;
+      setSpeakingState(false);
+      console.warn('Speech output could not start:', error);
+      setStatus('Text is available; spoken output could not start in this browser.', 'error');
+    }
   }
 
   async function submitMessage(rawMessage) {
     const message = rawMessage.trim();
     if (!message) return;
+    const input = $('[data-va-input]');
     const sendButton = $('[data-va-form] button[type="submit"]');
     sendButton.disabled = true;
     addMessage('user', message);
@@ -692,20 +774,23 @@
           answer = await requestBackendAnswer(message);
         } catch (error) {
           console.warn('Voice assistant endpoint unavailable; using built-in guidance:', error);
-          setStatus('Assistant service unavailable. Using built-in guidance.', 'error');
+          addMessage('assistant', `I couldn't reach the live assistant. ${error.message}`);
+          setStatus('Live assistant unavailable. Built-in guidance is shown in the chat.', 'error');
         }
         if (!answer) answer = builtInAnswer(message);
       }
       addMessage('assistant', answer);
-      speak(answer);
+      if (!/^(?:stop|stop speaking|be quiet)$/i.test(message)) speak(answer);
       if (!$('[data-va-status]').dataset.state) setStatus('');
     } catch (error) {
       console.error('Voice assistant request failed:', error);
       const answer = builtInAnswer(message);
       addMessage('assistant', answer);
-      setStatus('Using built-in guidance because this action could not be completed.', 'error');
+      addMessage('assistant', `I couldn't complete that request: ${error.message}`);
+      setStatus('The request could not be completed. See the chat for details.', 'error');
       speak(answer);
     } finally {
+      if (input.value.trim() === message) input.value = '';
       sendButton.disabled = false;
     }
   }
@@ -792,11 +877,7 @@
   }
 
   function releaseAudioOutput() {
-    try {
-      window.speechSynthesis?.cancel();
-    } catch (error) {
-      console.warn('Speech output could not be cancelled before microphone input:', error);
-    }
+    cancelSpeechOutput();
 
     document.querySelectorAll('audio, video').forEach((media) => {
       if (media.paused || media.ended || media.muted || media.volume === 0) return;
@@ -810,14 +891,18 @@
   }
 
   function startRecognition() {
-    if (recognition) retireRecognition(recognition, true);
-    else clearRecognitionTimers();
+    if (recognition || listening) {
+      setStatus('Voice input is still active or finishing. Tap Stop listening, wait, or type below.', 'notice');
+      return;
+    }
 
     const SpeechRecognition = getSpeechRecognitionConstructor();
     if (!SpeechRecognition) {
       markRecognitionUnavailable();
       return;
     }
+    clearRecognitionTimers();
+    releaseAudioOutput();
 
     let session;
     try {
@@ -879,6 +964,10 @@
             message: 'Speech service unavailable. Check your connection, retry or type below.',
             state: 'notice',
           },
+          aborted: {
+            message: 'Voice input was cancelled. Tap Speak to try again or type below.',
+            state: 'notice',
+          },
         };
         const feedback = messages[event.error] || {
           message: "Voice input didn't start—tap Speak to retry or type below.",
@@ -931,7 +1020,6 @@
     $('[data-va-mic-note]').textContent = 'Type a message, or tap Speak to use voice input.';
     setStatus('Preparing microphone…', 'listening');
     updateListeningState(true);
-    releaseAudioOutput();
     armRecognitionWatchdogForCurrentSession();
 
     const activeSession = recognition;
@@ -1013,27 +1101,44 @@
 
   async function postImageApi(path, payload) {
     const endpoint = `${imageApiBaseUrl}/api/image/${path}`;
+    const timeoutMs = path === 'generate' ? IMAGE_API_TIMEOUT_MS : 20000;
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    const timeout = controller
+      ? window.setTimeout(() => controller.abort(), timeoutMs)
+      : undefined;
     let response;
+    let responseText;
     try {
       response = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
+        ...(controller ? { signal: controller.signal } : {}),
       });
-    } catch {
+      responseText = await response.text();
+    } catch (error) {
+      const isTimeout = error.name === 'AbortError';
+      const retryAdvice = path === 'generate'
+        ? ' Wait briefly before retrying; the request may have completed even if its response did not arrive.'
+        : path === 'pro/payment'
+          ? ' Check approval status before submitting the payment code again.'
+          : ' Retry the access check after the service is available.';
       const requestError = new Error(
-        `Cannot reach the DIRA image backend at ${imageApiBaseUrl}. Start the backend or set window.DIRA_API_BASE_URL to its URL, then check that it allows this page's origin.`,
+        isTimeout
+          ? `The DIRA image request timed out after ${Math.round(timeoutMs / 1000)} seconds. The Render backend may be waking up.${retryAdvice}`
+          : `Cannot reach the DIRA image backend at ${imageApiBaseUrl}. Check your connection and confirm the backend allows this page's origin (${window.location.origin}) through CORS.${retryAdvice}`,
       );
-      requestError.code = 'backend_unreachable';
+      requestError.code = isTimeout ? 'backend_timeout' : 'backend_unreachable';
       throw requestError;
+    } finally {
+      if (timeout !== undefined) window.clearTimeout(timeout);
     }
-    const responseText = await response.text();
     let data;
     try {
       data = responseText ? JSON.parse(responseText) : {};
     } catch {
       const responseError = new Error(
-        `The configured image backend returned HTTP ${response.status} with a non-JSON response. Check that the URL points to the DIRA API server, not a static-only server.`,
+        `The configured image backend returned HTTP ${response.status} with a non-JSON response. Check that the URL points to the DIRA API server, not a static-only server.${[502, 503, 504].includes(response.status) ? ' The Render service may be waking; wait briefly before retrying.' : ''}`,
       );
       responseError.status = response.status;
       responseError.code = 'invalid_backend_response';
@@ -1048,7 +1153,10 @@
       const retryHint = Number.isFinite(retryAfter) && retryAfter > 0
         ? ` Retry in ${retryAfter} second${retryAfter === 1 ? '' : 's'}.`
         : '';
-      const requestError = new Error(`${message}${retryHint}${details}`);
+      const wakeHint = [502, 503, 504].includes(response.status)
+        ? ' The Render service may be waking; wait 30–60 seconds before retrying.'
+        : '';
+      const requestError = new Error(`${message}${retryHint}${details}${wakeHint}`);
       requestError.status = response.status;
       requestError.code = data.code || 'image_backend_error';
       throw requestError;
@@ -1200,6 +1308,7 @@
         setImageTierUi();
       }
       setImageStatus(error.message, 'error');
+      addMessage('assistant', `Image generation failed: ${error.message}`);
     } finally {
       imageGenerationInProgress = false;
       promptField.disabled = false;
@@ -1246,6 +1355,12 @@
     launcher.addEventListener('blur', () => {
       if (!root.classList.contains('is-open')) root.classList.remove('is-energized');
     });
+    syncAssistantViewport();
+    window.addEventListener('resize', syncAssistantViewport, { passive: true });
+    window.visualViewport?.addEventListener('resize', syncAssistantViewport, { passive: true });
+    window.visualViewport?.addEventListener('scroll', syncAssistantViewport, { passive: true });
+    root.addEventListener('focusin', syncAssistantViewport);
+    root.addEventListener('focusout', () => window.setTimeout(syncAssistantViewport, 80));
     root.addEventListener('click', (event) => {
       if (event.target.matches('[data-va-backdrop]')) {
         closePanel();
@@ -1254,13 +1369,12 @@
       const action = event.target.closest('[data-va-action]')?.dataset.vaAction;
       if (action === 'close') closePanel();
       else if (action === 'mic') handleMic();
-      else if (action === 'toggle-voice') setVoiceEnabled(!voiceEnabled);
+      else if (action === 'toggle-voice') setVoiceEnabled(!voiceEnabled, true);
       else if (action === 'generate-image') void generateImage();
       else if (action === 'submit-image-pro-payment') void submitImageProPayment();
       else if (action === 'check-image-pro-access') void checkImageProAccess();
       else if (action === 'stop-speaking') {
-        window.speechSynthesis?.cancel();
-        $('[data-va-action="stop-speaking"]').disabled = true;
+        cancelSpeechOutput();
         setStatus('Stopped speaking.');
       } else if (action === 'copy-link') {
         copyText(assistantUrl()).then(() => setStatus('Assistant link copied.')).catch((error) => {
@@ -1273,8 +1387,7 @@
       event.preventDefault();
       const input = $('[data-va-input]');
       const message = input.value;
-      input.value = '';
-      submitMessage(message);
+      void submitMessage(message);
     });
     $('[data-va-input]').addEventListener('keydown', (event) => {
       if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {

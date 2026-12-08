@@ -1219,10 +1219,6 @@ const server = http.createServer((request, response) => {
     response.setHeader(header, value);
   }
   const requestPath = request.url.split('?', 1)[0];
-  const rateLimitPolicy = getRateLimitPolicy(request.method, requestPath);
-  if (rateLimitPolicy && !enforceRateLimit(request, response, `${request.method} ${requestPath}`, rateLimitPolicy)) {
-    return;
-  }
   console.log(`[ROUTE HIT] ${request.method} ${request.url}`);
   if (diraImageApiPaths.has(requestPath) && ['OPTIONS', 'POST'].includes(request.method)) {
     const origin = request.headers.origin;
@@ -1232,6 +1228,7 @@ const server = http.createServer((request, response) => {
     }
     if (origin) {
       response.setHeader('Access-Control-Allow-Origin', origin);
+      response.setHeader('Access-Control-Expose-Headers', 'Retry-After');
       response.setHeader('Vary', 'Origin');
     }
     if (request.method === 'OPTIONS') {
@@ -1280,6 +1277,10 @@ const server = http.createServer((request, response) => {
       response.end();
       return;
     }
+  }
+  const rateLimitPolicy = getRateLimitPolicy(request.method, requestPath);
+  if (rateLimitPolicy && !enforceRateLimit(request, response, `${request.method} ${requestPath}`, rateLimitPolicy)) {
+    return;
   }
   if (request.method === 'POST' && requestPath === '/api/email/transform') {
     void handleEmailTransform(request, response);

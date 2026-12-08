@@ -68,8 +68,8 @@
       ['invoice-maker', 'Invoice & Receipt Maker', 'Create printable invoices and receipts with VAT.', '▤'],
       ['mpesa-sheet', 'M-Pesa Payment Sheet', 'Print a counter sheet for Paybill or Till payments.', 'K'],
     ] },
-    { name: 'Checklists', tools: [
-      ['cv-checklist', 'CV Checklist', 'Track the essentials for a strong CV.', '☑'],
+    { name: 'Documents & Checklists', tools: [
+      ['cv-checklist', 'CV Builder', 'Build and preview a full CV from editable sample presets.', '☑'],
       ['business-checklist', 'Business Name Checklist', 'Track the steps for choosing a business name.', '☑'],
     ] },
     { name: 'Business', tools: [
@@ -162,6 +162,70 @@
       'Confirm the name follows current registration guidelines.',
       'Prepare alternative names before submitting the application.',
     ],
+  };
+  const CV_SAMPLE_PRESETS = {
+    engineering: {
+      label: 'Engineering, Data & Creative Design CV',
+      name: 'Jane Mwangi',
+      title: 'TRAINING ENGINEER',
+      email: 'jane.mwangi@example.com',
+      phone: '+254 700 000 000',
+      location: 'Nairobi, Kenya',
+      summary: 'Training engineer with 6+ years of experience designing practical technical learning programmes, building data-informed assessments, and creating clear visual materials for diverse teams.',
+      jobs: [
+        {
+          role: 'Training Engineer',
+          organization: 'Eastlands Technical Training Centre',
+          location: 'Nairobi, Kenya',
+          dates: '2022–Present',
+          bullets: 'Programme design: Built practical training modules for technical and workplace-safety courses.\nLearner outcomes: Introduced hands-on assessments that improved course completion by 18%.\nVisual learning: Produced illustrated guides and short videos for equipment use.',
+        },
+        {
+          role: 'Technical Training Associate',
+          organization: 'Kifaru Industrial Services',
+          location: 'Nairobi, Kenya',
+          dates: '2019–2022',
+          bullets: 'Workshop delivery: Facilitated equipment, maintenance, and safety workshops for mixed-experience teams.\nData tracking: Used Excel and Power BI dashboards to monitor attendance and assessment results.\nContent development: Updated technical manuals with input from engineers and field technicians.',
+        },
+      ],
+      education: 'BSc Mechanical Engineering — Technical University of Kenya, 2018\nCertificate in Data Analytics — Kenya Institute of Management, 2021',
+      leadership: 'Member, Institution of Engineers of Kenya (IEK), 2020–Present\nVolunteer Mentor, Nairobi STEM Learning Network, 2021–Present',
+      technicalSkills: 'Python and SQL fundamentals\nExcel and Power BI\nAutoCAD and technical drawing\nLearning management systems\nInstructional video and graphic design tools',
+      businessSkills: 'Curriculum design and facilitation\nProject coordination and reporting\nTechnical writing and documentation\nStakeholder communication\nContinuous improvement',
+      interests: 'STEM mentorship\nUrban sketching and visual design\nHiking and community volunteering',
+      references: 'References shall be provided upon request.',
+    },
+    policy: {
+      label: 'HR, Administration & Policy CV',
+      name: 'Daniel Otieno',
+      title: 'POLITICAL SCIENTIST',
+      email: 'daniel.otieno@example.com',
+      phone: '+254 700 000 000',
+      location: 'Nairobi, Kenya',
+      summary: 'Political scientist and public-administration professional with 7 years of experience supporting policy research, human-resource operations, records management, and stakeholder engagement.',
+      jobs: [
+        {
+          role: 'Policy and Research Officer',
+          organization: 'Civic Policy Research Centre',
+          location: 'Nairobi, Kenya',
+          dates: '2022–Present',
+          bullets: 'Policy research: Reviewed legislation and prepared concise background briefs for programme teams.\nStakeholder coordination: Organized consultations with county officers, civil-society groups, and community representatives.\nMonitoring and reporting: Maintained activity trackers and drafted evidence-based progress reports.',
+        },
+        {
+          role: 'Human Resources and Administration Assistant',
+          organization: 'Regional Development Office',
+          location: 'Kisumu, Kenya',
+          dates: '2019–2022',
+          bullets: 'Human resources: Coordinated interview schedules, onboarding records, and staff-training logistics.\nAdministration: Managed correspondence, meeting minutes, travel requests, and office supplies.\nPolicy compliance: Maintained confidential personnel files and followed records-retention procedures.',
+        },
+      ],
+      education: 'MA Political Science — University of Nairobi, 2021\nBA Political Science and Public Administration — Maseno University, 2018',
+      leadership: 'Member, Political Science Association of Kenya, 2020–Present\nSecretary, Public Service Professionals Network, 2021–2023',
+      technicalSkills: 'Microsoft Word, Excel, and PowerPoint\nHR information and records systems\nPolicy and legislation research\nSurvey data cleaning and analysis\nDigital document management',
+      businessSkills: 'Human-resource administration\nPolicy writing and briefing\nStakeholder engagement\nMeeting and project coordination\nConfidential records management',
+      interests: 'Public-policy reading\nCivic education and mentorship\nLong-distance running',
+      references: 'References shall be provided upon request.',
+    },
   };
   let currentTool = null;
   let unlockedToolId = null;
@@ -1153,7 +1217,70 @@
       currentPreviewUpdater();
       return;
     }
-    if (id === 'cv-checklist' || id === 'business-checklist') {
+    if (id === 'cv-checklist') {
+      const presetEntries = Object.entries(CV_SAMPLE_PRESETS);
+      const preset = select('cvPreset', presetEntries.map(([key, sample]) => [key, sample.label]));
+      const cvName = (key, name) => `cv-${key}-${name}`;
+      const textArea = (name, value, rows = 4) => Object.assign(el('textarea'), { name, value, rows, required: true });
+      const buildPreset = (key, sample) => {
+        const section = el('div');
+        section.dataset.cvPreset = key;
+        section.hidden = key !== 'engineering';
+        section.append(
+          el('h3', '', 'Header'),
+          formGrid(
+            field('Full name', input('text', cvName(key, 'name'), { value: sample.name, required: true })),
+            field('Professional title', input('text', cvName(key, 'title'), { value: sample.title, required: true })),
+          ),
+          formGrid(
+            field('Email', input('email', cvName(key, 'email'), { value: sample.email, required: true })),
+            field('Phone', input('tel', cvName(key, 'phone'), { value: sample.phone, required: true })),
+            field('Location', input('text', cvName(key, 'location'), { value: sample.location, required: true })),
+          ),
+          el('h3', '', 'Professional Summary'),
+          field('Professional summary', textArea(cvName(key, 'summary'), sample.summary)),
+          el('h3', '', 'Work Experience'),
+        );
+        sample.jobs.forEach((job, index) => {
+          const suffix = `job${index + 1}`;
+          section.append(
+            formGrid(
+              field(`Role title ${index + 1}`, input('text', cvName(key, `${suffix}-role`), { value: job.role, required: true })),
+              field(`Organization ${index + 1}`, input('text', cvName(key, `${suffix}-organization`), { value: job.organization, required: true })),
+            ),
+            formGrid(
+              field(`Location ${index + 1}`, input('text', cvName(key, `${suffix}-location`), { value: job.location, required: true })),
+              field(`Date range ${index + 1}`, input('text', cvName(key, `${suffix}-dates`), { value: job.dates, required: true })),
+            ),
+            field(`Responsibility bullets ${index + 1} (Lead: detail)`, textArea(cvName(key, `${suffix}-bullets`), job.bullets, 5)),
+          );
+        });
+        section.append(
+          el('h3', '', 'Education'),
+          field('Education (one qualification per line)', textArea(cvName(key, 'education'), sample.education, 3)),
+          el('h3', '', 'Leadership & Memberships'),
+          field('Leadership & memberships', textArea(cvName(key, 'leadership'), sample.leadership, 3)),
+          el('h3', '', 'Technical Skills'),
+          field('Technical skills (one per line)', textArea(cvName(key, 'technical-skills'), sample.technicalSkills, 4)),
+          el('h3', '', 'Professional and Business Skills'),
+          field('Professional and business skills (one per line)', textArea(cvName(key, 'business-skills'), sample.businessSkills, 4)),
+          el('h3', '', 'Interests and Hobbies'),
+          field('Interests and hobbies (one per line)', textArea(cvName(key, 'interests'), sample.interests, 3)),
+          el('h3', '', 'References'),
+          field('References', textArea(cvName(key, 'references'), sample.references, 2)),
+        );
+        return section;
+      };
+      const sections = presetEntries.map(([key, sample]) => buildPreset(key, sample));
+      preset.addEventListener('change', () => {
+        sections.forEach((section) => { section.hidden = section.dataset.cvPreset !== preset.value; });
+      });
+      content.append(field('CV sample preset', preset), ...sections);
+      currentPreviewUpdater = attachDocumentOutput('CV', cvMarkup, validateCv);
+      currentPreviewUpdater();
+      return;
+    }
+    if (id === 'business-checklist') {
       const list = el('div', 'tools-checklist');
       list.dataset.checklist = id;
       const saved = readChecklists()[id] || [];
@@ -1827,6 +1954,36 @@
       return `<li>${checked ? '&#9745;' : '&#9744;'} ${escapeToolHtml(item)}</li>`;
     }).join('');
     return `<h1>${escapeToolHtml(TITLES.get(id))}</h1><ul class="tools-print-checklist">${items}</ul>`;
+  }
+
+  function validateCv() {
+    const preset = formValue('cvPreset').value;
+    const fields = getForm().querySelector(`[data-cv-preset="${preset}"]`);
+    for (const control of fields.querySelectorAll('[required]')) {
+      if (!control.value.trim() || !control.checkValidity()) throw new Error('Complete all required fields in the active CV preset before printing or saving.');
+    }
+  }
+
+  function cvMarkup() {
+    const preset = formValue('cvPreset').value;
+    const sample = CV_SAMPLE_PRESETS[preset];
+    if (!sample) throw new Error('Choose a valid CV sample preset.');
+    const fieldName = (name) => `cv-${preset}-${name}`;
+    const value = (name) => formValue(fieldName(name)).value.trim();
+    const text = (name) => escapeToolHtml(value(name));
+    const lines = (name) => value(name).split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+    const listSection = (title, name) => `<h2>${title}</h2><ul>${lines(name).map((line) => `<li>${escapeToolHtml(line)}</li>`).join('')}</ul>`;
+    const bulletList = (name) => lines(name).map((line) => {
+      const separator = line.indexOf(':');
+      if (separator <= 0) return `<li>${escapeToolHtml(line)}</li>`;
+      return `<li><strong>${escapeToolHtml(line.slice(0, separator).trim())}:</strong> ${escapeToolHtml(line.slice(separator + 1).trim())}</li>`;
+    }).join('');
+    const workExperience = [1, 2].map((index) => {
+      const prefix = `job${index}-`;
+      return `<h3>${text(`${prefix}role`)}</h3><p><strong>${text(`${prefix}organization`)}</strong> · ${text(`${prefix}location`)}<br><em>${text(`${prefix}dates`)}</em></p><ul>${bulletList(`${prefix}bullets`)}</ul>`;
+    }).join('');
+
+    return `<h1>${text('name')}</h1><h2>${text('title').toUpperCase()}</h2><p>${text('email')} · ${text('phone')} · ${text('location')}</p><h2>PROFESSIONAL SUMMARY</h2><p>${text('summary').replace(/\r?\n/g, '<br>')}</p><h2>WORK EXPERIENCE</h2>${workExperience}${listSection('EDUCATION', 'education')}${listSection('LEADERSHIP &amp; MEMBERSHIPS', 'leadership')}${listSection('TECHNICAL SKILLS', 'technical-skills')}${listSection('PROFESSIONAL AND BUSINESS SKILLS', 'business-skills')}${listSection('INTERESTS AND HOBBIES', 'interests')}<h2>REFERENCES</h2><p>${text('references')}</p>`;
   }
 
   function addInvoiceLine(container) {
