@@ -1066,11 +1066,52 @@
       return;
     }
     if (id === 'letter-maker') {
-      content.append(
-        formGrid(field('Sender', input('text', 'sender', { required: true })), field('Receiver', input('text', 'receiver', { required: true })), field('Subject', input('text', 'subject', { required: true }))),
-        field('Letter body', Object.assign(el('textarea'), { name: 'body', rows: 9, required: true })),
+      const localToday = new Date();
+      localToday.setMinutes(localToday.getMinutes() - localToday.getTimezoneOffset());
+      const dateValue = localToday.toISOString().slice(0, 10);
+      const preset = select('preset', [
+        ['formal', 'Formal Letter'],
+        ['official', 'Official Letter (RE + Two Addresses)'],
+      ]);
+      const textarea = (name, value, rows = 3) => Object.assign(el('textarea'), { name, value, rows, required: true });
+      const closingSelect = (name) => select(name, [
+        ['sincerely', 'Sincerely,'],
+        ['faithfully', 'Yours faithfully,'],
+      ]);
+      const formal = el('div');
+      formal.dataset.letterPreset = 'formal';
+      formal.append(
+        formGrid(field('Sender name', input('text', 'formalSenderName', { value: 'Jane Mwangi', required: true })), field('Sender address', textarea('formalSenderAddress', '12 Riverside Drive, Nairobi, Kenya', 2))),
+        formGrid(field('Sender phone', input('tel', 'formalSenderPhone', { value: '+254 700 000 000', required: true })), field('Sender email', input('email', 'formalSenderEmail', { value: 'jane.mwangi@example.com', required: true }))),
+        formGrid(field('Date', input('date', 'formalDate', { value: dateValue, required: true })), field('Recipient name', input('text', 'formalRecipientName', { value: 'David Otieno', required: true }))),
+        formGrid(field('Recipient title', input('text', 'formalRecipientTitle', { value: 'Programme Manager', required: true })), field('Recipient organization', input('text', 'formalRecipientOrganization', { value: 'Community Learning Centre', required: true }))),
+        field('Recipient address', textarea('formalRecipientAddress', 'P.O. Box 12345, Nairobi, Kenya', 2)),
+        formGrid(field('Subject', input('text', 'formalSubject', { value: 'Request for information about the training programme', required: true })), field('Salutation', input('text', 'formalSalutation', { value: 'Dear Mr. Otieno,', required: true }))),
+        field('Paragraph 1', textarea('formalParagraph1', 'I am writing to request further information about the upcoming community digital skills training programme. I am particularly interested in the schedule and registration requirements.')),
+        field('Paragraph 2', textarea('formalParagraph2', 'Thank you for considering my request. I would be pleased to provide any further information you may need and look forward to hearing from you.')),
+        formGrid(field('Closing', closingSelect('formalClosing')), field('Printed name', input('text', 'formalPrintedName', { value: 'Jane Mwangi', required: true }))),
+        field('Title (optional)', input('text', 'formalTitle', { value: 'Community Programme Volunteer' })),
       );
-      currentPreviewUpdater = attachDocumentOutput('Letter', letterMarkup, validateRequiredFields);
+      const official = el('div');
+      official.dataset.letterPreset = 'official';
+      official.hidden = true;
+      official.append(
+        formGrid(field('Sender name', input('text', 'officialSenderName', { value: 'Jane Mwangi', required: true })), field('Sender Address', textarea('officialSenderAddress', '12 Riverside Drive\nNairobi, Kenya\nPhone: +254 700 000 000\nEmail: jane.mwangi@example.com', 4))),
+        formGrid(field('Date', input('date', 'officialDate', { value: dateValue, required: true })), field('Recipient name', input('text', 'officialRecipientName', { value: 'David Otieno', required: true }))),
+        formGrid(field('Recipient title', input('text', 'officialRecipientTitle', { value: 'Operations Manager', required: true })), field('Recipient organization', input('text', 'officialRecipientOrganization', { value: 'Community Learning Centre', required: true }))),
+        field('Recipient / Inside Address', textarea('officialRecipientAddress', 'Acacia House, 2nd Floor\nKenyatta Avenue\nP.O. Box 12345, Nairobi, Kenya', 3)),
+        formGrid(field('RE: Subject', input('text', 'officialSubject', { value: 'REQUEST FOR A MEETING ABOUT COMMUNITY DIGITAL SERVICES', required: true })), field('Salutation', input('text', 'officialSalutation', { value: 'Dear Mr. Otieno,', required: true }))),
+        field('Opening paragraph', textarea('officialParagraph1', 'I am writing on behalf of our community programme to request a meeting with your team.')),
+        field('Additional paragraph', textarea('officialParagraph2', 'We would welcome the opportunity to discuss how digital skills training can support local residents and small businesses. Please let me know a suitable date and time.')),
+        formGrid(field('Formal closing', closingSelect('officialClosing')), field('Printed name', input('text', 'officialPrintedName', { value: 'Jane Mwangi', required: true }))),
+        field('Title', input('text', 'officialTitle', { value: 'Programme Coordinator', required: true })),
+      );
+      preset.addEventListener('change', () => {
+        formal.hidden = preset.value !== 'formal';
+        official.hidden = preset.value !== 'official';
+      });
+      content.append(field('Letter preset', preset), formal, official);
+      currentPreviewUpdater = attachDocumentOutput('Letter', letterMarkup, validateLetter);
       currentPreviewUpdater();
       return;
     }
@@ -1239,7 +1280,7 @@
     content.querySelectorAll('.tools-document-preview,.tools-preview-frame,.tools-text-preview').forEach((preview) => {
       preview.dataset.paid = 'true';
     });
-    content.querySelectorAll('.tools-preview-watermark,.tools-output-lock-note').forEach((node) => node.remove());
+    content.querySelectorAll('.tools-preview-watermark,.tools-preview-badge,.tools-output-lock-note').forEach((node) => node.remove());
   }
 
   function showPreviewPrintNotice() {
@@ -1715,12 +1756,32 @@
     return refresh;
   }
 
+  function validateLetter() {
+    const activePreset = formValue('preset').value;
+    const fields = getForm().querySelector(`[data-letter-preset="${activePreset}"]`);
+    for (const control of fields.querySelectorAll('[required]')) {
+      if (!control.value.trim() || !control.checkValidity()) throw new Error('Complete all required fields in the active letter preset before printing or saving.');
+    }
+  }
+
   function letterMarkup() {
-    const sender = escapeToolHtml(formValue('sender').value.trim() || 'Your name');
-    const receiver = escapeToolHtml(formValue('receiver').value.trim() || 'Recipient');
-    const subject = escapeToolHtml(formValue('subject').value.trim() || 'Letter subject');
-    const body = escapeToolHtml(formValue('body').value.trim() || 'Your letter text').replace(/\n/g, '<br>');
-    return `<h1>Letter</h1><p>${sender}<br>${new Date().toLocaleDateString('en-KE')}</p><p>${receiver}</p><h2>RE: ${subject}</h2><p>${body}</p><p>Yours sincerely,<br>${sender}</p>`;
+    const value = (name) => formValue(name).value.trim();
+    const text = (name) => escapeToolHtml(value(name));
+    const lines = (name) => text(name).replace(/\r?\n/g, '<br>');
+    const paragraph = (name) => `<p>${lines(name)}</p>`;
+    const date = (name) => {
+      const raw = value(name);
+      const parsed = new Date(`${raw}T00:00:00`);
+      return Number.isNaN(parsed.getTime()) ? escapeToolHtml(raw) : parsed.toLocaleDateString('en-KE', { day: 'numeric', month: 'long', year: 'numeric' });
+    };
+    const closing = (name) => value(name) === 'faithfully' ? 'Yours faithfully,' : 'Sincerely,';
+    const signature = (closingText, printedName, title) => `<p>${closingText}</p><p style="margin-top:42px">____________________________<br>${text(printedName)}${value(title) ? `<br>${text(title)}` : ''}</p>`;
+
+    if (value('preset') === 'official') {
+      return `<h1>Letter</h1><p>${text('officialSenderName')}<br>${lines('officialSenderAddress')}</p><p style="text-align:right">${date('officialDate')}</p><p>${text('officialRecipientName')}<br>${text('officialRecipientTitle')}<br>${text('officialRecipientOrganization')}<br>${lines('officialRecipientAddress')}</p><p><strong>RE: ${escapeToolHtml(value('officialSubject').toUpperCase())}</strong></p><p>${text('officialSalutation')}</p>${paragraph('officialParagraph1')}${paragraph('officialParagraph2')}${signature(closing('officialClosing'), 'officialPrintedName', 'officialTitle')}`;
+    }
+
+    return `<h1>Letter</h1><p>${text('formalSenderName')}<br>${lines('formalSenderAddress')}<br>Phone: ${text('formalSenderPhone')}<br>Email: ${text('formalSenderEmail')}</p><p style="text-align:right">${date('formalDate')}</p><p>${text('formalRecipientName')}<br>${text('formalRecipientTitle')}<br>${text('formalRecipientOrganization')}<br>${lines('formalRecipientAddress')}</p><p><strong>Subject: ${text('formalSubject')}</strong></p><p>${text('formalSalutation')}</p>${paragraph('formalParagraph1')}${paragraph('formalParagraph2')}${signature(closing('formalClosing'), 'formalPrintedName', 'formalTitle')}`;
   }
 
   function invoiceLines() {
