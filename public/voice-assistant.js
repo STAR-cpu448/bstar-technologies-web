@@ -47,6 +47,7 @@
   let recognitionWatchdogTimer;
   let recognitionAttemptId = 0;
   let panelCloseTimer;
+  let assistantCloseAfterActionTimer;
   let panelAnimationFrame;
   let lastFocusedElement;
   let pendingNavigationTimer;
@@ -222,6 +223,7 @@
   }
 
   function openPanel() {
+    window.clearTimeout(assistantCloseAfterActionTimer);
     showPanel();
     root.classList.remove('is-image-generator-mode');
     $('[data-va-brand-title]').textContent = 'DIRA Assistant';
@@ -280,6 +282,8 @@
     window.cancelAnimationFrame(panelAnimationFrame);
     panelAnimationFrame = undefined;
     window.clearTimeout(panelCloseTimer);
+    window.clearTimeout(assistantCloseAfterActionTimer);
+    assistantCloseAfterActionTimer = undefined;
     panelCloseTimer = window.setTimeout(() => {
       panel.hidden = true;
       root.classList.remove('is-energized');
@@ -345,7 +349,7 @@
 
   function getNavigationRequest(message) {
     const query = normalize(message);
-    const request = query.match(/^(?:please\s+)?(?:can you\s+)?(?:open|show|go to|navigate to|scroll to|take me to|visit|launch|start|use|display|find)\s+(?:me\s+)?(.+)$/);
+    const request = query.match(/^(?:please\s+)?(?:can you\s+)?(?:open|show|view|activate|go to|navigate to|scroll to|take me to|visit|launch|start|use|display|find)\s+(?:me\s+)?(.+)$/);
     if (request) {
       return request[1]
         .replace(/^(?:the|my|tool|section)\s+/, '')
@@ -358,8 +362,10 @@
 
     return new Set([
       'home', 'shop', 'products', 'collection', 'store', 'tools', 'digital tools', 'utilities',
-      'dynamic qr', 'cart', 'basket', 'checkout', 'payment', 'contact', 'support',
-      'image generator', 'pro plan', 'base plan', 'admin dashboard', '3d studio',
+      'services', 'pricing', 'prices', 'price list', 'tool pricing', 'digital tool pricing',
+      'dynamic qr', 'cart', 'basket', 'contact', 'support', 'letter maker', 'cv builder',
+      'resume builder', 'invoice maker', 'image generator', 'dira ai image generator',
+      'pro plan', 'base plan', 'admin dashboard', '3d studio',
     ]).has(query) ? query : '';
   }
 
@@ -430,16 +436,20 @@
     const aliases = [
       { type: 'section', id: 'top', name: 'home', phrases: ['home', 'top', 'homepage'] },
       { type: 'section', id: 'shop', name: 'Shop', phrases: ['shop', 'products', 'collection', 'store'] },
-      { type: 'section', id: 'tools', name: 'Digital Tools', phrases: ['tools', 'digital tools', 'utilities'] },
-      { type: 'section', id: 'dynamic-qr', name: 'Dynamic QR', phrases: ['dynamic qr', 'image qr', 'qr codes', 'payment', 'payments', 'mpesa payment', 'm pesa payment'] },
+      { type: 'section', id: 'tools', name: 'Digital Tools', phrases: ['tools', 'digital tools', 'utilities', 'tool pricing', 'digital tool pricing'] },
+      { type: 'section', id: 'services', name: 'Pricing & Services', phrases: ['services', 'pricing', 'prices', 'price list', 'service prices'] },
+      { type: 'section', id: 'dynamic-qr', name: 'Dynamic QR', phrases: ['dynamic qr', 'image qr', 'qr codes', 'dynamic image qr'] },
       { type: 'section', id: 'why-dira-pulse', name: 'Why DIRA PULSE', phrases: ['why dira pulse', 'about', 'about dira', 'about us'] },
       { type: 'cart', name: 'your cart', phrases: ['cart', 'basket', 'shopping cart', 'checkout', 'order checkout'] },
       { type: 'tool', name: 'QR Generator', toolId: 'qr-generator', phrases: ['qr code', 'qr generator'] },
+      { type: 'tool', name: 'Letter Maker', toolId: 'letter-maker', phrases: ['letter maker', 'letter'] },
+      { type: 'tool', name: 'CV Builder', toolId: 'cv-checklist', phrases: ['cv builder', 'resume builder', 'cv maker', 'resume maker'] },
+      { type: 'tool', name: 'Invoice & Receipt Maker', toolId: 'invoice-maker', phrases: ['invoice maker', 'receipt maker', 'invoice and receipt maker'] },
       { type: 'contact', name: 'WhatsApp support', phrases: ['contact', 'support', 'whatsapp', 'the team'] },
       { type: 'admin', name: 'admin dashboard', phrases: ['admin', 'admin dashboard', 'store dashboard'] },
       { type: 'modeler', name: '3D Studio', phrases: ['3d studio', '3d modeler', 'modeler'] },
       {
-        type: 'generator-card',
+        type: 'image-generator',
         name: 'DIRA AI Image Generator',
         phrases: ['image', 'create image', 'generate image', 'ai image', 'image generator', 'dira ai image generator', 'pro plan', 'base plan', 'pro tier', 'base tier'],
       },
@@ -450,15 +460,6 @@
       const element = alias.id ? document.getElementById(alias.id) : null;
       if (alias.id && !element) return null;
       if (alias.type === 'contact' && !normalizePhoneForWhatsApp()) return null;
-      if (alias.type === 'generator-card') {
-        const card = findTool('dira ai image generator')?.card;
-        if (!card) return null;
-        return {
-          ...alias,
-          element: card,
-          reply: 'Showing DIRA AI Image Generator. Tap its card to choose Base or Pro.',
-        };
-      }
       if (alias.type === 'tool') {
         const card = findTool(alias.toolId)?.card;
         if (!card) return null;
@@ -473,6 +474,8 @@
         element,
         reply: alias.type === 'cart'
           ? 'Opening your cart. Checkout is available there.'
+          : alias.type === 'image-generator'
+            ? 'Opening DIRA AI Image Generator.'
           : alias.type === 'contact'
             ? 'Opening WhatsApp support.'
             : alias.type === 'admin'
@@ -494,10 +497,10 @@
     if (tool) {
       if (tool.card.dataset.toolId === 'dira-image-generator') {
         return {
-          type: 'generator-card',
+          type: 'image-generator',
           name: tool.card.querySelector('strong')?.textContent || 'DIRA AI Image Generator',
           element: tool.card,
-          reply: 'Showing DIRA AI Image Generator. Tap its card to choose Base or Pro.',
+          reply: 'Opened DIRA AI Image Generator.',
         };
       }
       return {
@@ -516,10 +519,16 @@
   }
 
   async function activateAppTarget(target) {
-    if (target.type === 'section' || target.type === 'category' || target.type === 'generator-card') {
+    if (target.type === 'image-generator') {
+      const assistant = window.DIRAVoiceAssistant;
+      if (!assistant?.openImageGenerator) throw new Error('DIRA AI Image Generator is still loading. Please try again.');
+      assistant.openImageGenerator();
+      return;
+    }
+    if (target.type === 'section' || target.type === 'category') {
       if (target.element.id === 'dynamic-qr') window.DIRATools?.showCategory('Design');
       if (target.type === 'category') window.DIRATools?.showCategory(target.name);
-      revealNavigationTarget(target.element, target.type === 'generator-card' ? 'center' : 'start');
+      revealNavigationTarget(target.element, 'start');
       return;
     }
     if (target.type === 'cart') {
@@ -557,11 +566,450 @@
     }
   }
 
+  function scheduleAssistantCloseAfterAction() {
+    window.clearTimeout(assistantCloseAfterActionTimer);
+    assistantCloseAfterActionTimer = window.setTimeout(() => {
+      assistantCloseAfterActionTimer = undefined;
+      closePanel();
+    }, 1100);
+  }
+
+  function formatStoreMoney(amount, currency = 'KES') {
+    try {
+      return new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(Number(amount));
+    } catch (error) {
+      console.warn('Store currency could not be formatted:', error);
+      return `${currency} ${Number(amount).toLocaleString()}`;
+    }
+  }
+
+  function formatCartSummary(summary) {
+    if (!summary?.ready) return 'The shop catalogue is not ready yet.';
+    if (!summary.items.length) return 'Your cart is empty.';
+    const itemText = summary.items
+      .map((item) => `${item.quantity} × ${item.name} (${formatStoreMoney(item.lineTotal, item.currency)})`)
+      .join('; ');
+    const countLabel = `${summary.itemCount} ${summary.itemCount === 1 ? 'item' : 'items'}`;
+    return `Cart: ${itemText}. ${countLabel} total; subtotal ${formatStoreMoney(summary.subtotal, summary.currency)}.`;
+  }
+
+  function findStoreProduct(query) {
+    const store = window.BSTAR_APP;
+    if (!store?.listProducts) return { status: 'unavailable', items: [] };
+    const catalog = store.listProducts();
+    if (catalog.status !== 'ready') return { status: catalog.status, items: [] };
+    const normalizedQuery = normalize(query.replace(/^(?:the|a|an)\s+/, ''));
+    const products = catalog.items || [];
+    const exact = products.find((product) => normalize(product.name) === normalizedQuery
+      || normalize(product.id) === normalizedQuery);
+    if (exact) return { status: 'found', product: exact, items: products };
+    const queryWords = normalizedQuery.split(' ').filter(Boolean);
+    const matches = products.filter((product) => {
+      const name = normalize(product.name);
+      const nameWords = name.split(' ');
+      return normalizedQuery.length > 1
+        && (name.includes(normalizedQuery) || normalizedQuery.includes(name) || queryWords.every((word) => nameWords.includes(word)));
+    });
+    if (matches.length === 1) return { status: 'found', product: matches[0], items: products };
+    return { status: matches.length > 1 ? 'ambiguous' : 'missing', matches, items: products };
+  }
+
+  function parseLeadingQuantity(value) {
+    const wordCounts = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6 };
+    const match = value.match(/^(?:(\d+|a|an|one|two|three|four|five|six)\s+)?(.+)$/);
+    if (!match) return { quantity: 1, item: value };
+    const quantity = match[1] ? Number(wordCounts[match[1]] || match[1]) : 1;
+    return { quantity, item: match[2].replace(/^of\s+/, '').trim() };
+  }
+
+  function parseCartCommand(message) {
+    const query = normalize(message);
+    if (/^(?:clear|empty)\s+(?:(?:out|my)\s+)?(?:the\s+)?(?:shopping\s+)?(?:cart|basket)$/.test(query)
+      || /^remove all items from (?:my )?(?:shopping )?(?:cart|basket)$/.test(query)) {
+      return { type: 'clear' };
+    }
+    if (/^(?:open|show|view|check)\s+(?:(?:me|my)\s+){0,2}(?:the\s+)?(?:shopping\s+)?(?:cart|basket)(?:\s+(?:summary|contents))?$/.test(query)) {
+      return { type: 'show' };
+    }
+    if (/^(?:add|put|place)\s+(?:to|into|in)\s+(?:my\s+)?(?:shopping\s+)?(?:cart|basket)$/.test(query)) {
+      return { type: 'missing-item' };
+    }
+    const setQuantity = query.match(/^(?:set|change|update)\s+(?:the\s+)?quantity\s+(?:of\s+)?(.+?)\s+(?:to|at)\s+(\d+)$/)
+      || query.match(/^(?:set|change|update)\s+(.+?)\s+quantity\s+to\s+(\d+)$/);
+    if (setQuantity) return { type: 'set', item: setQuantity[1], quantity: Number(setQuantity[2]) };
+    const adjustQuantity = query.match(/^(increase|decrease)\s+(?:the\s+)?(?:quantity(?:\s+of)?\s+)?(.+?)(?:\s+quantity)?(?:\s+by\s+(\d+))?$/);
+    if (adjustQuantity) {
+      return {
+        type: adjustQuantity[1],
+        item: adjustQuantity[2],
+        quantity: Number(adjustQuantity[3] || 1),
+      };
+    }
+    const remove = query.match(/^(?:remove|delete|take)\s+(.+?)\s+(?:from|out of)\s+(?:(?:my|the)\s+)?(?:shopping\s+)?(?:cart|basket)$/);
+    if (remove) {
+      const phrase = remove[1];
+      if (/^(?:all|every)\s+items?$/.test(phrase)) return { type: 'clear' };
+      if (/^all\s+of\s+/.test(phrase)) return { type: 'remove', item: phrase.replace(/^all\s+of\s+/, '') };
+      const parsed = parseLeadingQuantity(phrase);
+      const hasExplicitQuantity = /^(?:\d+|a|an|one|two|three|four|five|six)\s+/.test(phrase);
+      return { type: 'remove', item: parsed.item, quantity: hasExplicitQuantity ? parsed.quantity : 0 };
+    }
+    const add = query.match(/^(?:please\s+)?(?:add|put|place)\s+(.+?)\s+(?:to|into|in)\s+(?:my\s+)?(?:shopping\s+)?(?:cart|basket)$/);
+    if (add) return { type: 'add', ...parseLeadingQuantity(add[1]) };
+    return null;
+  }
+
+  function findRequestedTool(query) {
+    const normalizedQuery = normalize(query);
+    if (/^(?:pro|base)(?: plan| tier)?$/.test(normalizedQuery)) return findTool('dira ai image generator');
+    const reducedQuery = normalizedQuery.replace(/\b(?:pro|base|plan|tier)\b/g, '').replace(/\s+/g, ' ').trim();
+    return findTool(reducedQuery) || findTool(normalizedQuery);
+  }
+
+  async function openToolFromCartCommand(card, requestedText = '') {
+    const toolId = card.dataset.toolId;
+    const name = card.querySelector('strong')?.textContent || toolId;
+    if (toolId === 'dira-image-generator') {
+      window.DIRAVoiceAssistant?.openImageGenerator();
+      const proTier = $('[data-va-image-tier][value="pro"]');
+      if (/\bpro\b/.test(requestedText) && proTier && !proTier.checked) proTier.click();
+      if (/\bpro\b/.test(requestedText)) $('[data-va-pro-phone]').focus();
+      return `Opened ${name}. It uses its separate Base/Pro M-Pesa flow and cannot be added to the shop cart.`;
+    }
+    if (!window.DIRATools?.openTool) throw new Error('Digital Tools are still loading. Please try again.');
+    await window.DIRATools.openTool(toolId);
+    scheduleAssistantCloseAfterAction();
+    return `Opened ${name}. Digital tools use their existing separate M-Pesa flow, not the shop cart; any paid output remains locked until the existing payment step.`;
+  }
+
+  async function handleCartCommand(message) {
+    const command = parseCartCommand(message);
+    if (!command) return null;
+    const store = window.BSTAR_APP;
+    if (!store?.getCartSummary) return 'The shop cart is unavailable on this page.';
+    const currentSummary = store.getCartSummary();
+
+    if (command.type === 'missing-item') return 'Name a shop product, for example “add one product name to cart”.';
+    if (command.type === 'show') {
+      store.openCart();
+      scheduleAssistantCloseAfterAction();
+      return `Opened your cart. ${formatCartSummary(currentSummary)}`;
+    }
+    if (command.type === 'clear') {
+      const summary = store.clearCart();
+      scheduleAssistantCloseAfterAction();
+      return `Cleared your cart. ${formatCartSummary(summary)}`;
+    }
+
+    const match = findStoreProduct(command.item);
+    if (match.status === 'ambiguous') {
+      const names = match.matches.map((product) => product.name).slice(0, 4).join(', ');
+      return `I found several shop products matching “${command.item}”: ${names}. Please name one exactly.`;
+    }
+    if (match.status === 'found') {
+      const product = match.product;
+      try {
+        if (command.type === 'add') {
+          const result = store.addToCart(product.id, command.quantity);
+          scheduleAssistantCloseAfterAction();
+          const stockNote = result.addedQuantity < command.quantity
+            ? ` Only ${result.addedQuantity} could be added because of the available stock.`
+            : '';
+          return `Added ${result.addedQuantity} × ${product.name} to your cart.${stockNote} ${formatCartSummary(result.summary)}`;
+        }
+
+        const existing = currentSummary.items.find((item) => item.id === product.id);
+        const currentQuantity = existing?.quantity || 0;
+        if (command.type === 'remove' && !existing) {
+          return `${product.name} is not in your cart. ${formatCartSummary(currentSummary)}`;
+        }
+        let nextQuantity = command.quantity;
+        if (command.type === 'remove') nextQuantity = Math.max(0, currentQuantity - (command.quantity || currentQuantity));
+        if (command.type === 'increase') nextQuantity = currentQuantity + command.quantity;
+        if (command.type === 'decrease') nextQuantity = Math.max(0, currentQuantity - command.quantity);
+        const result = store.setCartQuantity(product.id, nextQuantity);
+        scheduleAssistantCloseAfterAction();
+        const stockNote = nextQuantity > result.quantity
+          ? ` Quantity was capped at ${result.quantity} due to stock.`
+          : '';
+        return `Updated ${product.name} to ${result.quantity} in your cart.${stockNote} ${formatCartSummary(result.summary)}`;
+      } catch (error) {
+        return `I couldn't update ${product.name} in your cart: ${error.message}`;
+      }
+    }
+
+    const toolCard = findRequestedTool(command.item)?.card;
+    if (toolCard) {
+      try {
+        return await openToolFromCartCommand(toolCard, command.item);
+      } catch (error) {
+        return `I couldn't open that digital tool: ${error.message}`;
+      }
+    }
+    if (command.type === 'add' && /dynamic\s+(?:image\s+)?qr/.test(command.item)) {
+      const section = document.getElementById('dynamic-qr');
+      if (!section) return 'I couldn’t find the Dynamic Image QR section.';
+      window.DIRATools?.showCategory('Design');
+      revealNavigationTarget(section);
+      scheduleAssistantCloseAfterAction();
+      return 'Opened Dynamic Image QR. It uses its separate KES 99/month M-Pesa approval flow and is not added to the shop cart.';
+    }
+    if (!currentSummary.ready) return 'The shop catalogue is still loading or unavailable. Please try the cart command again once the shop is ready.';
+
+    if (match.status === 'loading' || match.status === 'error' || match.status === 'unavailable') {
+      return 'The shop catalogue is not ready, so I could not confirm that product. Please try again after the shop loads.';
+    }
+    return `I couldn't find a shop product or digital tool named “${command.item}”.`;
+  }
+
+  function closeAssistantTarget(message) {
+    const query = normalize(message);
+    const closeMatch = query.match(/^(?:please\s+)?(?:close|hide|dismiss|exit|shut)(?:\s+(?:the\s+)?(.+))?$/);
+    if (!closeMatch) return null;
+    const target = closeMatch[1] || 'assistant';
+    const toolsPaywall = document.getElementById('tools-paywall');
+    const toolsWorkspace = document.getElementById('tools-workspace');
+    const cart = document.getElementById('cart-drawer');
+    const admin = document.getElementById('admin-dialog');
+    const qrViewer = document.getElementById('qr-viewer');
+    const qrSuccess = document.getElementById('qr-success-dialog');
+
+    if (/assistant|dira|chat/.test(target)) {
+      scheduleAssistantCloseAfterAction();
+      return 'Closing the assistant.';
+    }
+    if (/^(?:all|everything|all panels|all windows|all dialogs)$/.test(target)) {
+      if (toolsPaywall?.open) document.getElementById('tools-paywall-close').click();
+      if (toolsWorkspace?.open) document.getElementById('tools-workspace-close').click();
+      if (cart && !cart.hidden) window.BSTAR_APP?.closeCart();
+      if (admin?.open) document.getElementById('close-admin').click();
+      if (qrViewer && !qrViewer.hidden) document.getElementById('qr-viewer-close').click();
+      if (qrSuccess?.open) document.getElementById('qr-success-close').click();
+      scheduleAssistantCloseAfterAction();
+      return 'Closed the open app panels and will close the assistant.';
+    }
+    if (/image generator/.test(target)) {
+      if (root.classList.contains('is-image-generator-mode')) {
+        openPanel();
+        return 'Closed the image generator panel and returned to assistant chat.';
+      }
+      return 'The image generator panel is not open.';
+    }
+    if (/cart|basket/.test(target)) {
+      if (!cart || cart.hidden) return 'Your cart is already closed.';
+      window.BSTAR_APP?.closeCart();
+      return 'Closed your cart.';
+    }
+    if (/payment|billing|paywall/.test(target)) {
+      if (toolsPaywall?.open) {
+        document.getElementById('tools-paywall-close').click();
+        return 'Closed the tool payment prompt. No payment or unlock status was changed.';
+      }
+      const proGate = $('[data-va-pro-gate]');
+      const baseTier = $('[data-va-image-tier][value="base"]');
+      if (root.classList.contains('is-image-generator-mode') && proGate && !proGate.hidden && baseTier) {
+        baseTier.click();
+        return 'Closed the Pro payment form. No payment or access status was changed.';
+      }
+      if (cart && !cart.hidden) {
+        window.BSTAR_APP?.closeCart();
+        return 'Closed the cart checkout panel.';
+      }
+      return 'I couldn’t find an open billing or payment panel to close.';
+    }
+    if (/tool|letter|cv|invoice/.test(target)) {
+      if (toolsPaywall?.open) {
+        document.getElementById('tools-paywall-close').click();
+        return 'Closed the open tool payment prompt.';
+      }
+      if (toolsWorkspace?.open) {
+        document.getElementById('tools-workspace-close').click();
+        return 'Closed the open tool.';
+      }
+      return 'No tool window is open right now.';
+    }
+    if (/admin|dashboard/.test(target)) {
+      if (admin?.open) {
+        document.getElementById('close-admin').click();
+        return 'Closed the admin dashboard.';
+      }
+      return 'The admin dashboard is not open.';
+    }
+    if (/qr/.test(target)) {
+      if (qrViewer && !qrViewer.hidden) {
+        document.getElementById('qr-viewer-close').click();
+        return 'Closed the QR viewer.';
+      }
+      if (qrSuccess?.open) {
+        document.getElementById('qr-success-close').click();
+        return 'Closed the QR details dialog.';
+      }
+      return 'No QR viewer or details dialog is open.';
+    }
+
+    if (toolsPaywall?.open) {
+      document.getElementById('tools-paywall-close').click();
+      return 'Closed the open tool payment prompt.';
+    }
+    if (toolsWorkspace?.open) {
+      document.getElementById('tools-workspace-close').click();
+      return 'Closed the open tool.';
+    }
+    if (cart && !cart.hidden) {
+      window.BSTAR_APP?.closeCart();
+      return 'Closed your cart.';
+    }
+    if (admin?.open) {
+      document.getElementById('close-admin').click();
+      return 'Closed the admin dashboard.';
+    }
+    if (qrViewer && !qrViewer.hidden) {
+      document.getElementById('qr-viewer-close').click();
+      return 'Closed the QR viewer.';
+    }
+    if (qrSuccess?.open) {
+      document.getElementById('qr-success-close').click();
+      return 'Closed the QR details dialog.';
+    }
+    return `I couldn't find an open panel named “${target}” to close.`;
+  }
+
+  function getBillingRequest(message) {
+    const query = normalize(message);
+    if (/^(?:continue to whatsapp|open whatsapp checkout|send (?:my )?order to whatsapp|place order)$/.test(query)) {
+      return { type: 'whatsapp' };
+    }
+    const payFor = query.match(/^pay\s+for\s+(.+)$/);
+    if (payFor) return { type: 'item', item: payFor[1] };
+    const directBill = query.match(/^(?:bill|charge)\s+(.+)$/);
+    if (directBill) return { type: 'item', item: directBill[1] };
+    const billing = query.match(/^(?:(?:please\s+)?(?:open|show|focus|start|begin|go to|continue to)\s+(?:the\s+)?(?:billing|checkout|check out|payment(?:\s+prompt|\s+flow|\s+instructions)?|billing flow|payment flow)(?:\s+(?:for|with|on)\s+(.+))?|(?:billing|checkout|check out|payment|payment instructions|payment flow|billing flow|bill)(?:\s+(?:for|with|on)\s+(.+))?)$/);
+    if (!billing) return null;
+    return { type: billing[1] ? 'item' : 'open', item: billing[1] || billing[2] || '' };
+  }
+
+  function focusOpenPaymentPrompt() {
+    const paywall = document.getElementById('tools-paywall');
+    if (paywall?.open) {
+      paywall.querySelector('[name="phone"]')?.focus();
+      const instructions = document.getElementById('tools-paywall-instructions')?.textContent.trim();
+      return `Focused the existing tool payment form. ${instructions || 'M-Pesa payment instructions are visible.'}`;
+    }
+    const proGate = $('[data-va-pro-gate]');
+    if (root.classList.contains('is-image-generator-mode') && proGate && !proGate.hidden) {
+      $('[data-va-pro-phone]').focus();
+      return 'Focused the existing DIRA Image Generator Pro payment form. Its KES 700/month M-Pesa instructions are visible.';
+    }
+    return '';
+  }
+
+  async function showToolBilling(item) {
+    if (/dynamic\s+(?:image\s+)?qr/.test(normalize(item))) {
+      const section = document.getElementById('dynamic-qr');
+      if (!section) return `I couldn't find the Dynamic Image QR payment section.`;
+      window.DIRATools?.showCategory('Design');
+      revealNavigationTarget(section);
+      scheduleAssistantCloseAfterAction();
+      return 'Opened Dynamic Image QR billing. Its KES 99/month M-Pesa instructions are visible; payment still requires the existing administrator approval.';
+    }
+    const toolCard = findRequestedTool(item)?.card;
+    if (!toolCard) return `I couldn't find a digital tool named “${item}”.`;
+    const toolId = toolCard.dataset.toolId;
+    if (toolId === 'dira-image-generator') {
+      window.DIRAVoiceAssistant?.openImageGenerator();
+      const proTier = $('[data-va-image-tier][value="pro"]');
+      if (/\bpro\b/.test(item) && proTier && !proTier.checked) proTier.click();
+      if (/\bpro\b/.test(item)) $('[data-va-pro-phone]').focus();
+      if (/\bpro\b/.test(item) && imageProApproved) {
+        return 'DIRA AI Image Generator Pro access is already approved; no payment is needed right now.';
+      }
+      return /\bpro\b/.test(item)
+        ? 'Opened the DIRA AI Image Generator Pro billing form. KES 700/month M-Pesa instructions are visible; no payment was submitted.'
+        : 'Opened DIRA AI Image Generator. Choose Pro to view its KES 700/month M-Pesa billing form.';
+    }
+    if (!window.DIRATools?.openTool || !window.DIRATools?.openBilling) return 'Digital Tools are still loading. Please try again.';
+    try {
+      await window.DIRATools.openTool(toolId);
+      await window.DIRATools.openBilling(toolId);
+      scheduleAssistantCloseAfterAction();
+      const title = toolCard.querySelector('strong')?.textContent || item;
+      const price = toolCard.textContent.match(/KES\s[\d,]+(?:\.\d{2})?(?:\s*\/\s*month)?/i)?.[0];
+      const listedPrice = price ? ` Its listed price is ${price}.` : '';
+      const paywall = document.getElementById('tools-paywall');
+      if (paywall?.open) {
+        const instructions = document.getElementById('tools-paywall-instructions')?.textContent.trim();
+        return `Opened ${title} billing. ${instructions || 'The existing M-Pesa payment instructions are visible.'}`;
+      }
+      if (document.getElementById('tools-workspace-content')?.dataset.paid === 'true') {
+        return `${title} access is already verified.${listedPrice} No payment or export was started.`;
+      }
+      return `Opened ${title} billing.${listedPrice} The existing M-Pesa payment instructions are visible. No payment was submitted.`;
+    } catch (error) {
+      return `I couldn't open billing for ${item}: ${error.message}`;
+    }
+  }
+
+  async function handleBillingCommand(message) {
+    const request = getBillingRequest(message);
+    if (!request) return null;
+    const store = window.BSTAR_APP;
+    if (request.type === 'whatsapp') {
+      const summary = store?.getCartSummary?.();
+      if (!summary?.ready) return 'The shop cart is unavailable or still loading, so I could not start checkout.';
+      if (!summary.items.length) return 'Your cart is empty. Add a shop product before starting WhatsApp checkout.';
+      const opened = await store.checkout();
+      return opened
+        ? `Opened WhatsApp checkout. ${formatCartSummary(summary)} Confirm availability and delivery before paying; the cart shows the M-Pesa instructions.`
+        : 'WhatsApp checkout could not start. Check the cart message and try Continue to WhatsApp again.';
+    }
+
+    if (request.type === 'item') {
+      if (/dynamic\s+(?:image\s+)?qr/.test(normalize(request.item))) return showToolBilling(request.item);
+      const productMatch = findStoreProduct(request.item);
+      if (productMatch.status === 'found') {
+        const summary = store.getCartSummary();
+        const line = summary.items.find((item) => item.id === productMatch.product.id);
+        if (!line) return `${productMatch.product.name} is not in your cart yet. Say “add ${productMatch.product.name} to cart” first.`;
+        store.focusCheckout();
+        scheduleAssistantCloseAfterAction();
+        return `Opened checkout for ${productMatch.product.name}. ${formatCartSummary(summary)} Confirm stock and delivery in WhatsApp before paying; M-Pesa instructions are visible in the cart.`;
+      }
+      if (productMatch.status === 'ambiguous') {
+        return `I found several shop products matching “${request.item}”. Please name the exact product before opening checkout.`;
+      }
+      if (findRequestedTool(request.item)) return showToolBilling(request.item);
+      if (productMatch.status === 'loading' || productMatch.status === 'error' || productMatch.status === 'unavailable') {
+        return 'The shop catalogue is not ready, so I could not confirm that billing item. Please try again after it loads.';
+      }
+      if (findTool(request.item)) return showToolBilling(request.item);
+      return `I couldn't find a shop product or digital tool named “${request.item}”.`;
+    }
+
+    const currentPrompt = focusOpenPaymentPrompt();
+    if (currentPrompt) return currentPrompt;
+    if (document.getElementById('tools-workspace')?.open) {
+      const title = document.getElementById('tools-workspace-title').textContent;
+      return `${title} is open. Choose its final paid output to show the existing amount and M-Pesa instructions; no payment or unlock status was changed.`;
+    }
+    const summary = store?.getCartSummary?.();
+    if (summary?.ready && summary.items.length) {
+      store.focusCheckout();
+      scheduleAssistantCloseAfterAction();
+      return `Opened your cart billing flow. ${formatCartSummary(summary)} Confirm availability and delivery with the team before paying; M-Pesa instructions are visible there.`;
+    }
+    if (summary?.ready) {
+      store.openCart();
+      scheduleAssistantCloseAfterAction();
+      return 'Your cart is empty. Add a shop product first, or name a digital tool to open its existing M-Pesa flow.';
+    }
+    return 'I could not open billing because the shop catalogue is unavailable. Please try again after it loads.';
+  }
+
   function navigateToAppTarget(target) {
     const query = getNavigationRequest(target);
     if (!query) return null;
     const appTarget = resolveAppTarget(query);
-    if (!appTarget) return null;
+    if (!appTarget) return `I couldn't find a visible section, tool, or panel named “${query}”.`;
     window.clearTimeout(pendingNavigationTimer);
     pendingNavigationTimer = window.setTimeout(() => {
       pendingNavigationTimer = undefined;
@@ -580,6 +1028,8 @@
 
   async function runCommand(message) {
     const query = normalize(message);
+    const closeReply = closeAssistantTarget(message);
+    if (closeReply !== null) return closeReply;
     if (/^(?:stop|stop speaking|be quiet)$/.test(query)) {
       cancelSpeechOutput();
       return 'Stopped speaking.';
@@ -601,6 +1051,10 @@
       openPanel();
       return 'The assistant is open. You can type or tap Speak.';
     }
+    const cartReply = await handleCartCommand(message);
+    if (cartReply !== null) return cartReply;
+    const billingReply = await handleBillingCommand(message);
+    if (billingReply !== null) return billingReply;
     return navigateToAppTarget(message);
   }
 

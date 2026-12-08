@@ -2442,6 +2442,10 @@
         if (!GROUPS.has(toolId)) throw new Error(`Unknown Digital Utilities tool: ${toolId}`);
         return requestTool(toolId);
       },
+      openBilling(toolId) {
+        if (!GROUPS.has(toolId)) throw new Error(`Unknown Digital Utilities tool: ${toolId}`);
+        return requestTool(toolId, () => {}, () => {});
+      },
       showCategory(category) {
         if (category !== 'all' && !TOOL_GROUPS.some((group) => group.name === category)) {
           throw new Error(`Unknown Digital Utilities category: ${category}`);

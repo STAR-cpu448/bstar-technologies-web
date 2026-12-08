@@ -20,6 +20,7 @@ let adminQrCodes = [];
 let products = [];
 let categories = [];
 let activeCategory = 'all';
+let catalogStatus = 'loading';
 let visibleProductCount = 24;
 let cart = readCart();
 
@@ -156,7 +157,32 @@ async function getStoreClient() {
   return storeClient;
 }
 
-window.BSTAR_APP = Object.freeze({ getStoreClient });
+window.BSTAR_APP = Object.freeze({
+  getStoreClient,
+  listProducts() {
+    return {
+      ready: catalogStatus === 'ready',
+      status: catalogStatus,
+      items: products
+        .filter((product) => product.is_active && product.categories?.is_active !== false)
+        .map((product) => ({
+          id: product.id,
+          name: product.name,
+          price: Number(product.price),
+          stock: Number(product.stock),
+          currency: product.currency || currency,
+        })),
+    };
+  },
+  getCartSummary,
+  addToCart: addCartProduct,
+  setCartQuantity: setStoreCartQuantity,
+  clearCart: clearStoreCart,
+  openCart,
+  closeCart,
+  focusCheckout: focusCartCheckout,
+  checkout,
+});
 
 function publicImageUrl(imagePath) {
   if (!imagePath) return '';
@@ -805,11 +831,13 @@ async function refreshCatalog() {
     if (productResult.error) throw new Error(`Unable to load products: ${productResult.error.message}`);
     categories = categoryResult.data;
     products = productResult.data;
+    catalogStatus = 'ready';
     renderCategories();
     renderProducts();
     renderCart();
   } catch (error) {
     console.error('Store catalog failed to load:', error);
+    catalogStatus = 'error';
     document.getElementById('product-grid').replaceChildren();
     document.getElementById('results-count').textContent = 'Collection unavailable';
     message.textContent = error.message;
@@ -906,6 +934,89 @@ function renderCart() {
   });
   const subtotal = entries.reduce((total, { product, quantity }) => total + Number(product.price) * quantity, 0);
   document.getElementById('cart-subtotal').textContent = money.format(subtotal);
+  const checkoutNote = document.querySelector('.checkout-note');
+  checkoutNote.dataset.state = '';
+  if (subtotal > 0) {
+    const recipient = window.DIRA_PAYMENT;
+    const paymentInstructions = recipient?.number && recipient?.name
+      ? `After confirming availability and delivery with our team, send this amount by M-Pesa Send Money to ${recipient.number} (${recipient.name}).`
+      : 'Confirm availability and delivery with our team in WhatsApp; they will share M-Pesa payment instructions.';
+    checkoutNote.textContent = `Subtotal ${money.format(subtotal)}. ${paymentInstructions}`;
+  } else {
+    checkoutNote.textContent = 'Delivery and payment details can be confirmed with our team.';
+  }
+}
+
+function getCartSummary() {
+  const items = Object.entries(cart)
+    .map(([id, quantity]) => ({ product: products.find((item) => item.id === id), quantity: Number(quantity) }))
+    .filter(({ product, quantity }) => product && product.is_active && product.categories?.is_active !== false
+      && Number.isInteger(quantity) && quantity > 0 && product.stock > 0)
+    .map(({ product, quantity }) => ({
+      id: product.id,
+      name: product.name,
+      quantity: Math.min(quantity, Number(product.stock)),
+      unitPrice: Number(product.price),
+      lineTotal: Number(product.price) * Math.min(quantity, Number(product.stock)),
+      currency: product.currency || currency,
+    }));
+  return {
+    ready: catalogStatus === 'ready',
+    items,
+    itemCount: items.reduce((total, item) => total + item.quantity, 0),
+    subtotal: items.reduce((total, item) => total + item.lineTotal, 0),
+    currency,
+  };
+}
+
+function addCartProduct(productId, quantity = 1) {
+  if (!Number.isSafeInteger(quantity) || quantity < 1) throw new Error('Choose a whole number of items greater than zero.');
+  const product = products.find((item) => item.id === productId
+    && item.is_active && item.categories?.is_active !== false);
+  if (!product) throw new Error('That product is no longer available in the shop.');
+  if (Number(product.stock) < 1) throw new Error(`${product.name} is currently out of stock.`);
+  const currentQuantity = Math.min(Number(cart[productId]) || 0, Number(product.stock));
+  const nextQuantity = Math.min(currentQuantity + quantity, Number(product.stock));
+  cart[productId] = nextQuantity;
+  saveCart();
+  renderCart();
+  openCart();
+  return {
+    product: { id: product.id, name: product.name, price: Number(product.price), stock: Number(product.stock) },
+    addedQuantity: nextQuantity - currentQuantity,
+    summary: getCartSummary(),
+  };
+}
+
+function setStoreCartQuantity(productId, quantity) {
+  if (!Number.isSafeInteger(quantity) || quantity < 0) throw new Error('Quantity must be a whole number of zero or more.');
+  const product = products.find((item) => item.id === productId
+    && item.is_active && item.categories?.is_active !== false);
+  if (!product) throw new Error('That product is no longer available in the shop.');
+  const nextQuantity = Math.min(quantity, Number(product.stock));
+  updateCartQuantity(productId, nextQuantity);
+  openCart();
+  return {
+    product: { id: product.id, name: product.name, price: Number(product.price), stock: Number(product.stock) },
+    quantity: nextQuantity,
+    summary: getCartSummary(),
+  };
+}
+
+function clearStoreCart() {
+  cart = {};
+  saveCart();
+  renderCart();
+  openCart();
+  return getCartSummary();
+}
+
+function focusCartCheckout() {
+  openCart();
+  const summary = getCartSummary();
+  if (summary.itemCount > 0) document.getElementById('checkout-button').focus();
+  else document.getElementById('continue-shopping').focus();
+  return summary;
 }
 
 function showAdminStatus(message, state = 'info') {
@@ -1327,7 +1438,7 @@ async function checkout() {
   if (!whatsappNumber) {
     note.textContent = 'Set whatsappNumber in supabase-config.js to enable order handoff.';
     note.dataset.state = 'error';
-    return;
+    return false;
   }
   const lines = Object.entries(cart).map(([id, quantity]) => {
     const product = products.find((item) => item.id === id);
@@ -1341,6 +1452,8 @@ async function checkout() {
   const url = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(text)}`;
   window.DIRASecurityDiagnostics?.reportNavigationAttempt(url, 'Cart checkout');
   window.open(url, '_blank', 'noopener,noreferrer');
+  note.dataset.state = '';
+  return true;
 }
 
 function bindAdminActions() {
