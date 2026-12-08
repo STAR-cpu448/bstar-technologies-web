@@ -240,6 +240,32 @@ h1, h2, h3, p { margin-top: 0; }
 .tools-document-page h1,.tools-document-page h2 { margin: 0 0 16px; }
 .tools-document-page table { width: 100%; border-collapse: collapse; margin: 16px 0; }
 .tools-document-page th,.tools-document-page td { padding: 7px; border-bottom: 1px solid #ccc; text-align: left; }
+@media print {
+  .tools-document-preview { max-height: none !important; overflow: visible !important; }
+  .tools-document-preview:not([data-paid="true"]) .tools-preview-watermark {
+    display: block !important;
+    opacity: .35 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .tools-document-preview:not([data-paid="true"])::after {
+    content: "Complete KES 10 payment to print or export without watermark";
+    position: fixed;
+    right: 12mm;
+    bottom: 8mm;
+    left: 12mm;
+    z-index: 2;
+    padding: 8px;
+    border: 1px solid #111;
+    background: #fff;
+    color: #111;
+    font: 700 10pt/1.3 Arial, sans-serif;
+    text-align: center;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .tools-document-preview[data-paid="true"] .tools-preview-watermark { display: none !important; }
+}
 .tools-print-checklist { display: grid; gap: 9px; padding-left: 0; list-style: none; }
 .tools-locked-output,.tools-download-list { display: grid; gap: 7px; }
 .tools-output-lock-note { color: #a4aab7; font-size: 11px; line-height: 1.5; }

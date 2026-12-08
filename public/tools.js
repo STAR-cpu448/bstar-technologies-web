@@ -2,6 +2,7 @@
   'use strict';
 
   const FEE = 10;
+  const PREVIEW_PRINT_NOTICE = 'Complete KES 10 payment to print or export without watermark';
   const THEME_STORAGE_KEY = 'dira-theme';
   const STORAGE_PHONE = 'bstar-tools-phone-v1';
   const CHECKLIST_KEY = 'bstar-tools-checklists-v1';
@@ -162,6 +163,7 @@
     ],
   };
   let currentTool = null;
+  let unlockedToolId = null;
   let pendingToolId = null;
   let currentPaymentCode = '';
   let cropState = null;
@@ -423,6 +425,10 @@
       assistant.openImageGenerator();
       return;
     }
+    if (onUnlocked && unlockedToolId === toolId) {
+      await onUnlocked();
+      return;
+    }
     if (toolId !== 'business-email-transformer' && !onUnlocked) {
       openTool(toolId);
       return;
@@ -438,6 +444,8 @@
         setPaywallStatus(error.message, 'error');
       }
       if (hasSubscription) {
+        unlockedToolId = toolId;
+        $('#tools-workspace-content').dataset.paid = 'true';
         if (onUnlocked) await onUnlocked();
         else openTool(toolId);
         return;
@@ -459,10 +467,12 @@
 
   function openTool(toolId) {
     currentTool = toolId;
+    unlockedToolId = null;
     currentPreviewUpdater = null;
     $('#tools-workspace-title').textContent = TITLES.get(toolId);
     $('#tools-workspace-category').textContent = GROUPS.get(toolId).toUpperCase();
     $('#tools-workspace-description').textContent = DESCRIPTIONS.get(toolId);
+    $('#tools-workspace-content').removeAttribute('data-paid');
     $('#tools-workspace-content').replaceChildren();
     setStatus('');
     cropState = null;
@@ -1174,7 +1184,8 @@
     }
     box.replaceChildren();
     const preview = el('div', 'tools-text-preview');
-    preview.append(el('p', '', message), el('span', 'tools-preview-watermark', 'PREVIEW'));
+    preview.append(el('p', '', message));
+    appendPreviewWatermark(preview);
     box.append(preview);
     setStatus('Completed.', 'success');
     return box;
@@ -1205,15 +1216,51 @@
         setStatus(error.message || 'The output could not be delivered.', 'error');
       }).finally(() => { control.disabled = false; });
     });
-    wrapper.append(
-      control,
-      el('small', 'tools-output-lock-note', `Preview is free. Pay KES ${PRICES.get(currentTool) || FEE} to download.`),
-    );
+    wrapper.append(control);
+    if (unlockedToolId !== currentTool) {
+      wrapper.append(el('small', 'tools-output-lock-note', `Preview is free. Pay KES ${PRICES.get(currentTool) || FEE} to download.`));
+    }
     return wrapper;
   }
 
+  function appendPreviewWatermark(container) {
+    if (unlockedToolId === currentTool) {
+      container.dataset.paid = 'true';
+      return;
+    }
+    container.append(el('span', 'tools-preview-watermark', 'PREVIEW'));
+  }
+
   function removePreviewWatermarks() {
-    $('#tools-workspace-content').querySelectorAll('.tools-preview-watermark,.tools-output-lock-note').forEach((node) => node.remove());
+    if (unlockedToolId !== currentTool) throw new Error(PREVIEW_PRINT_NOTICE);
+    const content = $('#tools-workspace-content');
+    content.dataset.paid = 'true';
+    content.querySelectorAll('.tools-document-preview,.tools-preview-frame,.tools-text-preview').forEach((preview) => {
+      preview.dataset.paid = 'true';
+    });
+    content.querySelectorAll('.tools-preview-watermark,.tools-output-lock-note').forEach((node) => node.remove());
+  }
+
+  function showPreviewPrintNotice() {
+    if ($('#tools-paywall').open) setPaywallStatus(PREVIEW_PRINT_NOTICE, 'error');
+    else setStatus(PREVIEW_PRINT_NOTICE, 'error');
+  }
+
+  function blockUnpaidPreviewContextMenu(event) {
+    if (!(event.target instanceof Element)) return;
+    const preview = event.target.closest('.tools-document-preview');
+    if (!preview || preview.dataset.paid === 'true') return;
+    event.preventDefault();
+    showPreviewPrintNotice();
+  }
+
+  function blockUnpaidPreviewShortcuts(event) {
+    if (!$('#tools-workspace').open
+      || !$('#tools-workspace-content .tools-document-preview:not([data-paid="true"])')
+      || !(event.ctrlKey || event.metaKey)
+      || !['p', 's'].includes(event.key.toLowerCase())) return;
+    event.preventDefault();
+    showPreviewPrintNotice();
   }
 
   function setTextResult(message, filename) {
@@ -1467,7 +1514,8 @@
     preview.height = Math.max(1, Math.round(canvas.height * scale));
     preview.getContext('2d').drawImage(canvas, 0, 0);
     const frame = el('div', 'tools-preview-frame');
-    frame.append(preview, el('span', 'tools-preview-watermark', 'PREVIEW'));
+    frame.append(preview);
+    appendPreviewWatermark(frame);
     container.append(frame);
   }
 
@@ -1575,11 +1623,12 @@
   }
 
   function printSheet(title, markup, printWindow) {
+    if (unlockedToolId !== currentTool) throw new Error(PREVIEW_PRINT_NOTICE);
     const targetWindow = printWindow || window.open('', '_blank');
     if (!targetWindow) throw new Error('Allow pop-ups to print or save this document.');
     const safeTitle = title.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
     targetWindow.document.open();
-    targetWindow.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${safeTitle}</title><style>body{margin:0;color:#15171a;font:14px/1.6 Arial,sans-serif}.sheet{width:210mm;min-height:297mm;margin:auto;padding:22mm;box-sizing:border-box}h1,h2{margin:0 0 20px}table{width:100%;border-collapse:collapse;margin:20px 0}th,td{padding:9px;border-bottom:1px solid #ccc;text-align:left}@media print{.sheet{margin:0}}</style></head><body><main class="sheet">${markup}</main><script>window.onload=()=>window.print()<\/script></body></html>`);
+    targetWindow.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${safeTitle}</title><style>body{margin:0;color:#15171a;font:14px/1.6 Arial,sans-serif}.sheet{position:relative;width:210mm;min-height:297mm;margin:auto;padding:22mm;box-sizing:border-box}.sheet:not([data-paid="true"])::before{content:"PREVIEW";position:fixed;top:50%;left:50%;z-index:1;transform:translate(-50%,-50%) rotate(-28deg);color:rgba(17,24,39,.32);font:900 48px Arial,sans-serif;letter-spacing:.16em;white-space:nowrap}.sheet:not([data-paid="true"])::after{content:"${PREVIEW_PRINT_NOTICE}";position:fixed;right:12mm;bottom:8mm;left:12mm;z-index:2;padding:8px;border:1px solid #111;background:#fff;color:#111;font:700 10pt/1.3 Arial,sans-serif;text-align:center}@media print{.sheet{margin:0}.sheet:not([data-paid="true"])::before{display:block!important;opacity:.35!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}.sheet[data-paid="true"]::before,.sheet[data-paid="true"]::after{display:none!important}}</style></head><body><main class="sheet" data-paid="true">${markup}</main><script>window.onload=()=>window.print()<\/script></body></html>`);
     targetWindow.document.close();
   }
 
@@ -1598,7 +1647,8 @@
   function attachDocumentOutput(title, getMarkup, validate) {
     const preview = el('div', 'tools-document-preview');
     const page = el('div', 'tools-document-page');
-    preview.append(page, el('span', 'tools-preview-watermark', 'PREVIEW'));
+    preview.append(page);
+    appendPreviewWatermark(preview);
     const refresh = () => {
       page.innerHTML = getMarkup();
     };
@@ -1725,7 +1775,8 @@
       wrap.dataset.result = 'true';
       const target = el('div');
       const frame = el('div', 'tools-preview-frame');
-      frame.append(target, el('span', 'tools-preview-watermark', 'PREVIEW'));
+      frame.append(target);
+      appendPreviewWatermark(frame);
       wrap.append(frame, createLockedOutputButton('Download QR PNG', async () => {
         const qr = target.querySelector('canvas, img');
         if (qr instanceof HTMLCanvasElement) {
@@ -2066,6 +2117,8 @@
     document.querySelectorAll('a[href="#dynamic-qr"]').forEach((link) => {
       link.addEventListener('click', () => filterToolCategories('Design'));
     });
+    document.addEventListener('contextmenu', blockUnpaidPreviewContextMenu);
+    document.addEventListener('keydown', blockUnpaidPreviewShortcuts);
     $('#tools').addEventListener('click', (event) => {
       const card = event.target.closest('[data-tool-id]');
       if (!card) return;
