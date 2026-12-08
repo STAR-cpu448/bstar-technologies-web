@@ -568,7 +568,11 @@ h1, h2, h3, p { margin-top: 0; }
 .qr-selected-file { display: flex; width: min(100%,680px); align-items: center; gap: 16px; text-align: left; }
 .qr-selected-file[hidden] { display: none; }
 .qr-image-preview { width: min(42%,230px); max-height: 180px; flex: 0 0 auto; object-fit: contain; border: 1px solid rgba(255,255,255,.1); border-radius: 10px; background: rgba(0,0,0,.22); }
-.qr-file-details { display: grid; min-width: 0; gap: 7px; }
+.qr-file-details { display: grid; min-width: 0; flex: 1 1 110px; gap: 7px; }
+.qr-live-preview { display: grid; min-width: 180px; flex: 1 1 200px; grid-template-columns: 9px minmax(0,1fr); align-content: center; gap: 3px 8px; padding: 10px; border: 1px solid rgba(57,255,20,.32); border-radius: 10px; background: rgba(57,255,20,.06); color: var(--text); font-size: 10px; line-height: 1.45; text-align: left; }
+.qr-live-preview::before { width: 9px; height: 9px; grid-row: 1 / 3; align-self: center; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px rgba(57,255,20,.3); content: ""; }
+.qr-live-preview strong { font-size: 11px; }
+.qr-live-preview span { color: var(--muted); }
 .qr-file-name { overflow: hidden; color: #eef1f7; font-size: 12px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 .qr-file-size { color: #9ba6b7; font-size: 10px; text-transform: uppercase; }
 .qr-file-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px; }
@@ -1096,6 +1100,7 @@ body.qr-viewer-open { overflow: hidden; }
   .qr-selected-file { flex-direction: column; gap: 11px; text-align: center; }
   .qr-image-preview { width: 100%; max-height: 220px; }
   .qr-file-details { justify-items: center; width: 100%; }
+  .qr-live-preview { width: 100%; min-width: 0; }
   .qr-file-actions { width: 100%; }
   .qr-file-button { flex: 1; min-width: 0; }
   .button:active:not(:disabled) { transform: none; }
@@ -3736,7 +3741,7 @@ body,
 #product-load-more:not([hidden]) { display: flex; width: fit-content; margin: 24px auto 0; }
 
 @media (max-width: 700px) {
-  main { padding-bottom: 6rem; }
+  main { padding-bottom: 6rem; padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
   .hero-art,
   .hero-index { display: none; }
   .festive-toggle {

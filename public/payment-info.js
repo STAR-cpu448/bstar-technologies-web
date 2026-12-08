@@ -1,6 +1,6 @@
 window.DIRA_PAYMENT = {
   number: '0794940193',
-  name: 'YOUR M-PESA NAME',
+  name: 'WEBSTAR NYABUTO',
 };
 
 (() => {
