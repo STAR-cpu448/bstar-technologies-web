@@ -65,6 +65,7 @@
   </style>
   <style>
     .payment-copy-button{padding:4px 8px;border:1px solid var(--line);border-radius:5px;background:transparent;color:inherit;font:inherit;cursor:pointer}
+    .payment-status{min-width:0;overflow-wrap:anywhere}
   </style>
 </head>
 <body>
@@ -99,13 +100,13 @@
       </aside>
       <section class="viewport-panel" aria-label="Interactive 3D model preview">
         <canvas id="model-canvas" aria-label="Rotatable 3D preview of the parametric model"></canvas>
-        <div class="viewport-topline"><span class="viewport-chip"><strong>UNIVERSAL ENGINE</strong></span><span class="viewport-chip" id="dimension-chip">Ø 90 × 120 mm</span></div>
+        <div class="viewport-topline"><span class="viewport-chip"><strong>PREVIEW</strong> · UNIVERSAL ENGINE</span><span class="viewport-chip" id="dimension-chip">Ø 90 × 120 mm</span></div>
         <div class="viewport-help"><span>Drag to orbit · Scroll to zoom</span><span>Lighting shown for preview only</span></div>
         <div class="model-error" id="model-error" role="alert" hidden><strong>3D preview unavailable</strong><span>Check your connection and reload to download the Three.js modules.</span></div>
       </section>
     </div>
     <div class="studio-footer">
-      <p class="studio-note">Universal geometry engine generates watertight, manifold meshes ready for 3D printing.</p>
+      <p class="studio-note">Free preview · KES 50 Maker / KES 300 Pro export. Verified payment unlocks the STL download.</p>
       <button class="export-button" id="open-export" type="button">Choose license &amp; export STL <span aria-hidden="true">↗️</span></button>
     </div>
   </main>

@@ -3,6 +3,7 @@
 
   const FEE = 10;
   const PREVIEW_PRINT_NOTICE = 'Complete KES 10 payment to print or export without watermark';
+  const UNPAID_PREVIEW_SELECTOR = '.tools-document-preview:not([data-paid="true"]),.tools-preview-frame:not([data-paid="true"]),.tools-text-preview:not([data-paid="true"])';
   const THEME_STORAGE_KEY = 'dira-theme';
   const STORAGE_PHONE = 'bstar-tools-phone-v1';
   const CHECKLIST_KEY = 'bstar-tools-checklists-v1';
@@ -1248,7 +1249,7 @@
 
   function blockUnpaidPreviewContextMenu(event) {
     if (!(event.target instanceof Element)) return;
-    const preview = event.target.closest('.tools-document-preview');
+    const preview = event.target.closest(UNPAID_PREVIEW_SELECTOR);
     if (!preview || preview.dataset.paid === 'true') return;
     event.preventDefault();
     showPreviewPrintNotice();
@@ -1256,7 +1257,7 @@
 
   function blockUnpaidPreviewShortcuts(event) {
     if (!$('#tools-workspace').open
-      || !$('#tools-workspace-content .tools-document-preview:not([data-paid="true"])')
+      || !$('#tools-workspace-content').querySelector(UNPAID_PREVIEW_SELECTOR)
       || !(event.ctrlKey || event.metaKey)
       || !['p', 's'].includes(event.key.toLowerCase())) return;
     event.preventDefault();
@@ -1265,18 +1266,26 @@
 
   function setTextResult(message, filename) {
     const box = setOutput(message);
+    markOutputPreview(box);
     box.append(createLockedOutputButton('Download result', () => {
       downloadBlob(new Blob([message], { type: 'text/plain;charset=utf-8' }), filename);
     }));
     return box;
   }
 
+  function markOutputPreview(box) {
+    if (unlockedToolId !== currentTool && !box.querySelector('.tools-preview-watermark,.tools-preview-badge')) {
+      box.prepend(el('span', 'tools-preview-badge', 'PREVIEW'));
+    }
+  }
+
   function appendFileDownloads(box, files) {
+    markOutputPreview(box);
     const downloads = el('div', 'tools-download-list');
-    files.forEach(({ blob, filename }, index) => {
+    files.forEach(({ createBlob, filename }, index) => {
       downloads.append(createLockedOutputButton(
         files.length > 1 ? `Download page ${index + 1} JPG` : 'Download result',
-        () => downloadBlob(blob, filename),
+        async () => downloadBlob(await createBlob(), filename),
       ));
     });
     box.append(downloads);
@@ -1332,7 +1341,7 @@
     return window.pdfjsLib.getDocument({ data: new Uint8Array(await fileBytes(file)) }).promise;
   }
 
-  async function compressPdf(file, scale, quality) {
+  async function buildCompressedPdf(file, scale, quality) {
     requireLibraries('pdf');
     const source = await loadPdf(file);
     const outputPdf = await window.PDFLib.PDFDocument.create();
@@ -1352,37 +1361,65 @@
       canvas.width = 1;
       canvas.height = 1;
     }
-    const bytes = await outputPdf.save();
-    const blob = new Blob([bytes], { type: 'application/pdf' });
-    const box = setOutput(`${source.numPages} pages · ${formatBytes(file.size)} before → ${formatBytes(blob.size)} after. Page rendering may flatten interactive forms and annotations.`);
-    appendFileDownloads(box, [{ blob, filename: `${file.name.replace(/\.pdf$/i, '')}-compressed.pdf` }]);
+    return new Blob([await outputPdf.save()], { type: 'application/pdf' });
+  }
+
+  async function compressPdf(file, scale, quality) {
+    requireLibraries('pdf');
+    const source = await loadPdf(file);
+    const firstPage = await source.getPage(1);
+    const viewport = firstPage.getViewport({ scale: 0.6 });
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.ceil(viewport.width);
+    canvas.height = Math.ceil(viewport.height);
+    await firstPage.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+    const box = setOutput(`${source.numPages} pages · ${formatBytes(file.size)} source PDF. Page rendering may flatten interactive forms and annotations.`);
+    addPreview(canvas, box);
+    canvas.width = 1;
+    canvas.height = 1;
+    appendFileDownloads(box, [{
+      createBlob: () => buildCompressedPdf(file, scale, quality),
+      filename: `${file.name.replace(/\.pdf$/i, '')}-compressed.pdf`,
+    }]);
     setStatus('Preview ready. The compressed PDF is available after unlock.', 'success');
   }
 
   async function pdfToJpg(file) {
     const pdf = await loadPdf(file);
-    const outputs = [];
-    for (let index = 1; index <= pdf.numPages; index += 1) {
-      setStatus(`Rendering page ${index} of ${pdf.numPages}…`);
-      const page = await pdf.getPage(index);
-      const viewport = page.getViewport({ scale: 1.8 });
+    if (!pdf.numPages) throw new Error('The PDF has no pages to export.');
+    const firstPage = await pdf.getPage(1);
+    const previewViewport = firstPage.getViewport({ scale: 0.6 });
+    const previewCanvas = document.createElement('canvas');
+    previewCanvas.width = Math.ceil(previewViewport.width);
+    previewCanvas.height = Math.ceil(previewViewport.height);
+    await firstPage.render({ canvasContext: previewCanvas.getContext('2d'), viewport: previewViewport }).promise;
+    const box = setOutput(`${pdf.numPages} page${pdf.numPages === 1 ? '' : 's'} ready as JPG${pdf.numPages === 1 ? '' : 's'}.`);
+    addPreview(previewCanvas, box);
+    previewCanvas.width = 1;
+    previewCanvas.height = 1;
+    const outputs = Array.from({ length: pdf.numPages }, (_, index) => ({
+      filename: `${file.name.replace(/\.pdf$/i, '')}-page-${index + 1}.jpg`,
+      createBlob: async () => {
+        setStatus(`Rendering page ${index + 1} of ${pdf.numPages}…`);
+        const page = await pdf.getPage(index + 1);
+        const viewport = page.getViewport({ scale: 1.8 });
       const canvas = document.createElement('canvas');
       canvas.width = Math.ceil(viewport.width);
       canvas.height = Math.ceil(viewport.height);
-      await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
-      outputs.push({
-        blob: await canvasBlob(canvas, 'image/jpeg', 0.92),
-        filename: `${file.name.replace(/\.pdf$/i, '')}-page-${index}.jpg`,
-      });
-      canvas.width = 1;
-      canvas.height = 1;
-    }
-    const box = setOutput(`${pdf.numPages} page${pdf.numPages === 1 ? '' : 's'} ready as JPG${pdf.numPages === 1 ? '' : 's'}.`);
+        try {
+          await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+          return await canvasBlob(canvas, 'image/jpeg', 0.92);
+        } finally {
+          canvas.width = 1;
+          canvas.height = 1;
+        }
+      },
+    }));
     appendFileDownloads(box, outputs);
     setStatus('Preview ready. Download the JPG pages after unlock.', 'success');
   }
 
-  async function imagesToPdf(files) {
+  async function buildImagesPdf(files) {
     requireLibraries('pdf');
     const pdf = await window.PDFLib.PDFDocument.create();
     for (const file of files) {
@@ -1399,26 +1436,38 @@
       const width = embedded.width * factor;
       const height = embedded.height * factor;
       page.drawImage(embedded, { x: (page.getWidth() - width) / 2, y: (page.getHeight() - height) / 2, width, height });
+      canvas.width = 1;
+      canvas.height = 1;
     }
-    const blob = new Blob([await pdf.save()], { type: 'application/pdf' });
-    const box = setOutput(`${files.length} image${files.length === 1 ? '' : 's'} · ${pdf.getPageCount()} page${pdf.getPageCount() === 1 ? '' : 's'} in the A4 PDF · ${formatBytes(blob.size)}.`);
-    appendFileDownloads(box, [{ blob, filename: 'images-a4.pdf' }]);
+    return new Blob([await pdf.save()], { type: 'application/pdf' });
+  }
+
+  function imagesToPdf(files) {
+    const box = setOutput(`${files.length} image${files.length === 1 ? '' : 's'} · ${files.length} A4 page${files.length === 1 ? '' : 's'} in the PDF.`);
+    appendFileDownloads(box, [{ createBlob: () => buildImagesPdf(files), filename: 'images-a4.pdf' }]);
     setStatus('Preview ready. The A4 PDF is available after unlock.', 'success');
+  }
+
+  async function buildMergedPdf(files) {
+    requireLibraries('pdf');
+    const merged = await window.PDFLib.PDFDocument.create();
+    for (const file of files) {
+      const pdf = await window.PDFLib.PDFDocument.load(await fileBytes(file));
+      const pages = await merged.copyPages(pdf, pdf.getPageIndices());
+      pages.forEach((page) => merged.addPage(page));
+    }
+    return new Blob([await merged.save()], { type: 'application/pdf' });
   }
 
   async function mergePdfs(files) {
     requireLibraries('pdf');
-    const merged = await window.PDFLib.PDFDocument.create();
     let pageCount = 0;
     for (const file of files) {
       const pdf = await window.PDFLib.PDFDocument.load(await fileBytes(file));
-      const pages = await merged.copyPages(pdf, pdf.getPageIndices());
-      pageCount += pages.length;
-      pages.forEach((page) => merged.addPage(page));
+      pageCount += pdf.getPageCount();
     }
-    const blob = new Blob([await merged.save()], { type: 'application/pdf' });
-    const box = setOutput(`${files.length} PDF files merged · ${pageCount} pages · ${formatBytes(blob.size)}.`);
-    appendFileDownloads(box, [{ blob, filename: 'merged.pdf' }]);
+    const box = setOutput(`${files.length} PDF files · ${pageCount} pages ready to merge.`);
+    appendFileDownloads(box, [{ createBlob: () => buildMergedPdf(files), filename: 'merged.pdf' }]);
     setStatus('Preview ready. The merged PDF is available after unlock.', 'success');
   }
 
@@ -1436,15 +1485,23 @@
     return [...indexes].sort((a, b) => a - b);
   }
 
+  async function buildSplitPdf(file, indexes) {
+    requireLibraries('pdf');
+    const source = await window.PDFLib.PDFDocument.load(await fileBytes(file));
+    const split = await window.PDFLib.PDFDocument.create();
+    (await split.copyPages(source, indexes)).forEach((page) => split.addPage(page));
+    return new Blob([await split.save()], { type: 'application/pdf' });
+  }
+
   async function splitPdf(file, pagesText) {
     requireLibraries('pdf');
     const source = await window.PDFLib.PDFDocument.load(await fileBytes(file));
     const indexes = parsePages(pagesText, source.getPageCount());
-    const split = await window.PDFLib.PDFDocument.create();
-    (await split.copyPages(source, indexes)).forEach((page) => split.addPage(page));
-    const blob = new Blob([await split.save()], { type: 'application/pdf' });
-    const box = setOutput(`${indexes.length} page${indexes.length === 1 ? '' : 's'} extracted · ${formatBytes(blob.size)}.`);
-    appendFileDownloads(box, [{ blob, filename: `${file.name.replace(/\.pdf$/i, '')}-pages.pdf` }]);
+    const box = setOutput(`${indexes.length} of ${source.getPageCount()} pages selected for export.`);
+    appendFileDownloads(box, [{
+      createBlob: () => buildSplitPdf(file, indexes),
+      filename: `${file.name.replace(/\.pdf$/i, '')}-pages.pdf`,
+    }]);
     setStatus('Preview ready. The extracted pages are available after unlock.', 'success');
   }
 
@@ -1464,10 +1521,9 @@
     const sx = (image.naturalWidth - cropWidth) / 2;
     const sy = (image.naturalHeight - cropHeight) / 2;
     context.drawImage(image, sx, sy, cropWidth, cropHeight, 0, 0, outputWidth, outputHeight);
-    const blob = await canvasBlob(canvas, 'image/jpeg', 0.95);
     const box = setOutput(`${outputWidth} × ${outputHeight} px · ${dpi} DPI. Center-cropped; adjust the source framing before upload if needed.`);
     addPreview(canvas, box);
-    appendFileDownloads(box, [{ blob, filename: `passport-${size}-${dpi}dpi.jpg` }]);
+    appendFileDownloads(box, [{ createBlob: () => canvasBlob(canvas, 'image/jpeg', 0.95), filename: `passport-${size}-${dpi}dpi.jpg` }]);
     setStatus('Preview ready. The passport photo is available after unlock.', 'success');
   }
 
@@ -1477,13 +1533,11 @@
     canvas.width = image.naturalWidth;
     canvas.height = image.naturalHeight;
     canvas.getContext('2d').drawImage(image, 0, 0);
-    const blob = await canvasBlob(canvas, 'image/jpeg', quality);
-    const pct = Math.round(100 * blob.size / file.size);
     const targetKb = Number(formValue('targetKb').value);
-    const targetMessage = targetKb > 0 ? ` · ${blob.size <= targetKb * 1024 ? 'Within' : 'Above'} the ${targetKb} KB target` : '';
-    const box = setOutput(`${formatBytes(file.size)} before → ${formatBytes(blob.size)} after (${pct}% of original)${targetMessage}.`);
+    const targetMessage = targetKb > 0 ? ` · target ${targetKb} KB` : '';
+    const box = setOutput(`${formatBytes(file.size)} source · ${canvas.width} × ${canvas.height} px · JPEG at ${Math.round(quality * 100)}% quality${targetMessage}.`);
     addPreview(canvas, box);
-    appendFileDownloads(box, [{ blob, filename: `${file.name.replace(/\.[^.]+$/, '')}-compressed.jpg` }]);
+    appendFileDownloads(box, [{ createBlob: () => canvasBlob(canvas, 'image/jpeg', quality), filename: `${file.name.replace(/\.[^.]+$/, '')}-compressed.jpg` }]);
     setStatus('Preview ready. The compressed image is available after unlock.', 'success');
   }
 
@@ -1498,11 +1552,10 @@
       context.fillRect(0, 0, width, height);
     }
     context.drawImage(image, 0, 0, width, height);
-    const blob = await canvasBlob(canvas, type, 0.92);
     const ext = type === 'image/png' ? 'png' : type === 'image/webp' ? 'webp' : 'jpg';
-    const box = setOutput(`${width} × ${height} px · ${type.replace('image/', '').toUpperCase()} · ${formatBytes(blob.size)}.`);
+    const box = setOutput(`${width} × ${height} px · ${type.replace('image/', '').toUpperCase()}.`);
     addPreview(canvas, box);
-    appendFileDownloads(box, [{ blob, filename: `converted-${width}x${height}.${ext}` }]);
+    appendFileDownloads(box, [{ createBlob: () => canvasBlob(canvas, type, 0.92), filename: `converted-${width}x${height}.${ext}` }]);
     setStatus('Preview ready. The resized image is available after unlock.', 'success');
   }
 
@@ -1578,10 +1631,9 @@
     canvas.width = Math.round(rect.width * scaleX);
     canvas.height = Math.round(rect.height * scaleY);
     canvas.getContext('2d').drawImage(cropState.image, rect.x * scaleX, rect.y * scaleY, canvas.width, canvas.height, 0, 0, canvas.width, canvas.height);
-    const blob = await canvasBlob(canvas, 'image/png');
-    const box = setOutput(`Crop preview · ${canvas.width} × ${canvas.height} px · ${formatBytes(blob.size)}.`);
+    const box = setOutput(`Crop preview · ${canvas.width} × ${canvas.height} px.`);
     addPreview(canvas, box);
-    appendFileDownloads(box, [{ blob, filename: 'cropped-image.png' }]);
+    appendFileDownloads(box, [{ createBlob: () => canvasBlob(canvas, 'image/png'), filename: 'cropped-image.png' }]);
     setStatus('Preview ready. The cropped image is available after unlock.', 'success');
   }
 
@@ -1748,13 +1800,12 @@
         canvas.height = image.naturalHeight;
         canvas.getContext('2d').drawImage(image, 0, 0);
         const type = formValue('format').value;
-        return canvasBlob(canvas, type, 0.92).then((blob) => {
-          const ext = type === 'image/jpeg' ? 'jpg' : type.split('/')[1];
-          const box = setOutput(`${canvas.width} × ${canvas.height} px · ${ext.toUpperCase()} · ${formatBytes(blob.size)}.`);
-          addPreview(canvas, box);
-          appendFileDownloads(box, [{ blob, filename: `${file.name.replace(/\.[^.]+$/, '')}.${ext}` }]);
-          setStatus('Preview ready. The converted image is available after unlock.', 'success');
-        });
+        const ext = type === 'image/jpeg' ? 'jpg' : type.split('/')[1];
+        const box = setOutput(`${canvas.width} × ${canvas.height} px · ${ext.toUpperCase()}.`);
+        addPreview(canvas, box);
+        appendFileDownloads(box, [{ createBlob: () => canvasBlob(canvas, type, 0.92), filename: `${file.name.replace(/\.[^.]+$/, '')}.${ext}` }]);
+        setStatus('Preview ready. The converted image is available after unlock.', 'success');
+        return;
       });
     }
     if (id === 'image-crop') return cropImage();

@@ -11,6 +11,8 @@ let storeClient;
 let qrPreviewUrl;
 let qrSelectedFile;
 let generatedQrCode;
+let verifiedQrCode = null;
+let verifiedQrExpiresAt = 0;
 let qrApprovalPollCode;
 let qrApprovalPollTimer;
 let qrSubmitting = false;
@@ -299,6 +301,8 @@ function renderGeneratedQr(code) {
 
 function showQrOrder(code) {
   generatedQrCode = code;
+  verifiedQrCode = undefined;
+  verifiedQrExpiresAt = 0;
   const output = document.getElementById('qr-code-output');
   output.replaceChildren();
   output.hidden = true;
@@ -319,8 +323,10 @@ function showQrOrder(code) {
   document.getElementById('qr-success-dialog').showModal();
 }
 
-function showActivatedQr(code) {
+function showActivatedQr(code, expiresAt) {
   generatedQrCode = code;
+  verifiedQrCode = code;
+  verifiedQrExpiresAt = expiresAt;
   renderGeneratedQr(code);
   const link = dynamicQrLink(code);
   const title = document.getElementById('qr-success-title');
@@ -363,7 +369,7 @@ async function checkQrApproval(code) {
 
     const expiresAt = Date.parse(record.expires_at || '');
     if (record.status === 'active' && Number.isFinite(expiresAt) && expiresAt > Date.now()) {
-      showActivatedQr(code);
+      showActivatedQr(code, expiresAt);
       stopQrApprovalPolling();
       return;
     }
@@ -603,6 +609,10 @@ function closeDynamicQrViewer() {
 }
 
 function downloadDynamicQr() {
+  if (verifiedQrCode !== generatedQrCode || verifiedQrExpiresAt <= Date.now()) {
+    setQrStatus('The QR code can be downloaded after payment approval while the activation is active.', 'error');
+    return;
+  }
   const output = document.getElementById('qr-code-output');
   const canvas = output.querySelector('canvas');
   const image = output.querySelector('img');
